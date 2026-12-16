@@ -1,0 +1,94 @@
+Dublaj Kişisel Kullanım Lisansı 1.0
+Dublaj Personal Use License 1.0
+
+Copyright (c) 2026 feyzilim
+https://github.com/feyzilim/dublaj
+
+Türkçe
+
+1. Kapsam
+Bu lisans, Dublaj projesinin kaynak kodunu, Mac uygulamasını, Chrome
+uzantısını, simgelerini ve belgelerini kapsar. Bu metinde bunlar birlikte
+“Yazılım” olarak anılır. Hak sahipleri açıkça verilmeyen tüm hakları saklı
+tutar.
+
+2. Kişisel kullanım
+Bir gerçek kişi olarak Yazılımı yalnızca kendi kişisel ve ticari olmayan
+amaçlarınız için ücretsiz indirebilir, inceleyebilir, kopyalayabilir,
+derleyebilir, çalıştırabilir ve değiştirebilirsiniz. Örneğin kendi
+eğitiminiz veya eğlenceniz için video izleyebilirsiniz.
+
+3. Kaynak kodunun paylaşımı
+Gerçek kişiler, özgün veya değiştirilmiş kaynak kodunu yalnızca aynı
+kişisel ve ticari olmayan amaçlarla, ücretsiz olarak ve bu lisansın
+koşullarını koruyarak paylaşabilir. Her kopyada telif bildirimini ve
+lisansın tam metnini koruyun. Değişiklik yaptıysanız bunu açıkça belirtin.
+Bu izin GitHub'da kendi kopyanızı oluşturmayı (fork) ve projeye değişiklik
+önermeyi de kapsar. Derlenmiş kopyaları başkalarına dağıtma veya Yazılımı
+başkalarına hizmet olarak sunma izni verilmez.
+
+4. Ticari ve kurumsal kullanım yasaktır
+Yazılımı veya herhangi bir kısmını, değiştirilmiş olsa bile, doğrudan
+veya dolaylı ticari kazanç sağlamak için kullanamazsınız. Satış, kiralama,
+ücretli veya reklam gelirli ürünlere ekleme, gelir getiren içerik üretimi,
+müşteri işleri ve şirket içi kullanım bu yasağa dahildir. Bir işveren,
+müşteri, şirket, kamu kurumu, dernek veya başka bir kuruluş adına kullanım,
+ücretsiz olsa bile bu lisansın kapsamı dışındadır.
+
+5. Diğer haklar
+Bu lisans, kanunun ayrıca tanıdığı hakları veya GitHub'ın hizmet koşulları
+uyarınca zaten verilmiş hakları sınırlamaz. Apple sesleri ve modelleri,
+YouTube videoları, altyazılar ve diğer üçüncü taraf içerikleri üzerinde
+herhangi bir hak vermez. Bunlara kendi koşulları uygulanır.
+
+6. Sona erme ve sorumluluk
+Koşulları ihlal ederseniz bu lisansla verilen izinler kendiliğinden
+sona erer. Yazılım olduğu gibi sunulur. Yürürlükteki hukukun izin verdiği
+ölçüde hak sahipleri hiçbir garanti vermez ve Yazılımın kullanımından
+veya kullanılamamasından doğan zararlardan sorumlu tutulamaz.
+
+Türkçe metin ile İngilizce çeviri arasında fark olursa Türkçe metin esas
+alınır.
+
+English translation
+
+1. Scope
+This license covers the Dublaj source code, Mac app, Chrome extension,
+icons and documentation, together referred to as the Software. Rights
+holders reserve all rights not expressly granted.
+
+2. Personal use
+As an individual, you may download, study, copy, build, run and modify the
+Software at no charge solely for your own personal, noncommercial purposes.
+Examples include watching videos for your own learning or entertainment.
+
+3. Sharing source code
+Individuals may share original or modified source code free of charge
+only for the same personal, noncommercial purposes under this license.
+Keep the copyright notice and the full license in every copy. Clearly
+identify any changes you make. This permission includes forking the
+repository on GitHub and proposing changes to the project. No permission
+is granted to redistribute compiled copies or offer the Software as a
+service to others.
+
+4. Commercial and organizational use is prohibited
+You may not use the Software or any part of it, even if modified, for
+direct or indirect commercial gain. This includes sales, rentals,
+integration into paid or ad-supported products, production of monetized
+content, client work and internal business use. Use on behalf of an
+employer, client, company, government agency, association or other
+organization falls outside this license even if no fee is charged.
+
+5. Other rights
+This license does not limit rights independently granted by law or
+rights already granted under GitHub's terms of service. It grants no
+rights to Apple voices or models, YouTube videos, subtitles or any other
+third-party content. Their own terms apply.
+
+6. Termination and liability
+The permissions granted by this license automatically terminate upon
+breach. The Software is provided as is. To the extent permitted by
+applicable law, the rights holders disclaim all warranties and liability
+for damages arising from use of, or inability to use, the Software.
+
+The Turkish text governs if the two versions differ.

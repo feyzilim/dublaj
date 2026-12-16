@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Dublaj</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icon48.png" alt="" width="35" height="35">
+    <h1>Dublaj</h1>
+    <span class="lang">EN <span>→</span> TR</span>
+  </header>
+  <main>
+    <section id="current">
+      <p class="eyebrow">BU VİDEO</p>
+      <div id="status" role="status">Bağlanıyor…</div>
+      <button id="change" hidden>Türkçe dinle</button>
+    </section>
+    <label for="automatic"><span>Otomatik seslendir<small>İngilizce videolar açıldığında</small></span><input type="checkbox" role="switch" id="automatic"></label>
+    <label for="subtitles"><span>Türkçe metni göster</span><input type="checkbox" role="switch" id="subtitles"></label>
+    <div class="volume">
+      <label for="gain">Dublaj sesi <output for="gain" id="value">%100</output></label>
+      <input type="range" id="gain" min="0" max="100" value="100" step="1">
+    </div>
+  </main>
+  <footer><i></i><span id="voice">Mac kontrol ediliyor…</span></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Dublaj • YouTube Türkçe ses",
+  "version": "1.0.0",
+  "description": "İngilizce YouTube videolarını Mac’inizde Türkçe dinleyin. Yalnızca kişisel kullanım içindir. Ticari kullanım yasaktır.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqtCgKK6VlzqejNt6jKx5ajxo7ZrJnw48tqJ9sw+pK1u6osHNcQfDyldx75QL2PJXZ9xgWc6KJrhA1x/jLBrCriB7Veu3uwP3KFSIBYrylWNPsrnomjTd+O5mksWp7oZ4NrPwbnEb/k/Y+wsBluU+MVsHkwPnnxEl7Kia1dSy6fYEQqIxUKSznJOGlhysr+xU0gOKOYWVdGF3381uWHtZSzUjlH/B2Gp4er+XKKj3BAFU5jgmK0AubdEq/hzx1Dh+CzuILK1JFlA1CT9O42BvBbNOP95jIsNKsqihPZ7zfnMG3WeziHmlPg10KSQee24XlShiqlqIXMYJVRiGsbDjHwIDAQAB",
+  "permissions": ["storage", "nativeMessaging"],
+  "background": {"service_worker": "worker.js"},
+  "icons": {"16":"icon16.png","32":"icon32.png","48":"icon48.png","128":"icon128.png"},
+  "action": {"default_popup": "popup.html", "default_title":"Dublaj"},
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*","https://m.youtube.com/*"],
+      "js": ["youtube.js"], "run_at": "document_start", "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.youtube.com/*","https://m.youtube.com/*"],
+      "js": ["timing.js","player.js"], "run_at": "document_start"
+    }
+  ]
+}
