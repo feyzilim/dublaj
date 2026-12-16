@@ -2,7 +2,8 @@
   'use strict';
   const {timeline,indexAt,clock}=DublajTiming;
   const routes=new WeakMap();
-  const options={automatic:true, gain:1, subtitles:false};
+  const options={automatic:true, gain:1, subtitles:false, englishUI:!navigator.language.startsWith('tr')};
+  const t=(tr,en)=>options.englishUI?en:tr;
   let active, override=null, enabled=false, timer=0, ready=false, lastPage='', busy=false;
   const idFromURL = () => location.pathname==='/watch' ? new URL(location.href).searchParams.get('v') : location.pathname.match(/^\/(?:shorts|live)\/([\w-]+)/)?.[1];
   const getPlayer=()=>document.querySelector('ytd-reel-video-renderer[is-active] .html5-video-player') || document.querySelector('#movie_player');
@@ -15,7 +16,7 @@
     if (!answer?.ok) throw new Error(answer?.error || 'Mac bağlantısı kurulamadı.');
     return answer;
   };
-  function requestTracks(id, force, signal) {
+  function requestTracks(id, force, signal, target) {
     return new Promise((resolve,reject)=>{
       const ticket=crypto.randomUUID();
       const timeout=setTimeout(()=>finish(null,'Altyazı zaman aşımı. Tekrar deneyin.'),26000);
@@ -38,7 +39,7 @@
       }
       document.addEventListener('dublaj-response',receive);
       signal.addEventListener('abort',cancel,{once:true});
-      document.dispatchEvent(new CustomEvent('dublaj-request',{detail:JSON.stringify({id,force,ticket})}));
+      document.dispatchEvent(new CustomEvent('dublaj-request',{detail:JSON.stringify({id,force,ticket,target})}));
     });
   }
 
@@ -58,8 +59,9 @@
     for (const h of [6,12,16,9,5]) {
       const bar=document.createElement('span'); bar.style.height=h+'px'; icon.append(bar);
     }
-    const title=document.createElement('b'); title.textContent='TR';
+    const title=document.createElement('b'); title.textContent='···';
     const note=document.createElement('em'), caption=document.createElement('p');
+    caption.dir='auto';
     button.append(icon,title,note); root.append(style,button,caption);
     let collapse, fade;
     const move=()=>{button.classList.remove('dim'); clearTimeout(fade);fade=setTimeout(()=>button.classList.add('dim'),2600);};
@@ -67,9 +69,12 @@
     button.addEventListener('click',e=>{e.stopPropagation();onClick();});
     for (const type of ['keydown','keyup','mousedown','dblclick']) button.addEventListener(type,e=>e.stopPropagation());
     parent.append(host);
-    return {host,caption,show(label,state,expand=true) {
+    return {host,caption,language(code) {
+      title.textContent=code;
+      button.setAttribute('aria-label',code+' · Dublaj. '+note.textContent);
+    },show(label,state,expand=true) {
       note.textContent=label; button.title=label;
-      button.setAttribute('aria-label','Türkçe dublaj. '+label);
+      button.setAttribute('aria-label',title.textContent+' · Dublaj. '+label);
       button.setAttribute('aria-pressed',String(state==='on'));
       button.classList.toggle('on',state==='on');
       button.classList.toggle('error',state==='error');
@@ -134,25 +139,29 @@
       this.status=label; this.state=state; this.panel.show(label,state,expand);
     }
     async start() {
-      if (!enabled) { this.show('Bu videoda Türkçe dinle','off',false);return; }
-      this.running=true;
-      this.show('Altyazılar aranıyor…','wait',false);
+      this.running=enabled;
+      this.show(enabled?t('Altyazılar aranıyor…','Looking for captions…'):t('Bu videoda dublajı aç','Start dubbing'),enabled?'wait':'off',false);
       const time=this.v.currentTime;
       try {
-        const tracks=await requestTracks(this.id,override===true,this.abort.signal);
+        const info=await call({op:enabled?'status':'profile'});
+        if (!this.alive()) return;
+        if (!info.target) throw new Error('Mac’te Dublaj uygulamasını güncelleyin.');
+        this.target=info.target;
+        this.selection=info.selection;
+        this.panel.language(info.code);
+        if (!enabled) return;
+        const tracks=await requestTracks(this.id,override===true,this.abort.signal,this.target);
         if (!this.alive()) return;
         if (tracks.skip && !tracks.lang && tracks.title?.split(/\s+/).length>=4) {
           const guess=await call({op:'language',text:tracks.title});
           if (!this.alive()) return;
           if (guess.english) { tracks.skip=false;tracks.lang='en';tracks.listen=true; }
         }
-        if (tracks.skip) { this.running=false; this.show(tracks.reason,'off',false); return; }
+        if (tracks.skip) { this.running=false; this.show(t(tracks.reason,'Original audio · Click to try dubbing'),'off',false); return; }
         if (tracks.error) throw new Error(tracks.error);
-        const info=await call({op:'status'});
-        if (!this.alive()) return;
-        if (!info.voice) throw new Error('Mac’te Türkçe bir ses seçin.');
-        if (tracks.lang!=='tr' && !info.translate) throw new Error('Mac’te Dublaj’ı açıp dilleri indirin.');
-        this.voice=info.voice;
+        if (!info.voice) throw new Error('Mac’te '+info.name+' bir ses seçin.');
+        if (tracks.lang!==this.target && !info.translate) throw new Error('Mac’te Dublaj’ı açıp dilleri indirin.');
+        this.voice=options.englishUI?info.voice.replace('Geliştirilmiş','Enhanced').replace('Standart','Standard'):info.voice;
         const live=!!this.p.querySelector('.ytp-live-badge:not([disabled])') && !Number.isFinite(this.v.duration);
         this.cues=tracks.rows && !live ? timeline(tracks.rows,tracks.auto,this.v.duration||Infinity) : [];
         this.lang=tracks.lang;
@@ -160,18 +169,18 @@
           if (!info.asr) throw new Error('Dublaj’dan konuşma tanımayı indirin.');
           this.route=await routeFor(this.v,()=>this.alive());
           if (!this.alive()) return;
-          if (!this.route) throw new Error('Oynat’a basın, ardından TR ile tekrar deneyin.');
+          if (!this.route) throw new Error('Oynat’a basın, ardından dublajı açıp tekrar deneyin.');
           this.mode='listen';
-          this.startListening();
+          await this.startListening();
           return;
         }
-        this.show('Türkçe ses hazırlanıyor…','wait');
+        this.show(t(info.name+' ses hazırlanıyor…','Preparing audio…'),'wait');
         const k=indexAt(this.cues,this.v.currentTime);
         const first=this.cues[k];
         if (!first) {
           this.route=await routeFor(this.v,()=>this.alive());
           if (!this.alive()) return;
-          this.mode='cues';this.show('Türkçe ses hazır · '+this.voice);
+          this.mode='cues';this.show(t(info.name+' ses hazır','Audio ready')+' · '+this.voice);
           return;
         }
         // When a video has just begun, buffer its first spoken line before
@@ -183,7 +192,7 @@
         this.route=await routeFor(this.v,()=>this.alive());
         if (!this.alive()) return;
         this.mode='cues';
-        this.show((this.lang==='tr'?'Türkçe altyazı':'Mac çevirisi')+' · '+info.voice);
+        this.show((this.lang===this.target?t(info.name+' altyazı','Video captions'):t('Mac çevirisi','Mac translation'))+' · '+this.voice);
         if (this.held && this.v.currentTime-time<5 && !this.ad && !this.v.seeking) this.v.currentTime=Math.max(0,time<.9?0:time);
         this.releaseHold();
         this.tick();
@@ -213,7 +222,12 @@
     }
     fail(error) {
       this.reset();
-      this.show(error.message || 'Tekrar denemek için tıklayın.','error');
+      const message=error.message || 'Tekrar denemek için tıklayın.';
+      const hint=/indirin|yükleyin|paket|bir ses/.test(message)?'Open Dublaj on your Mac and check downloads.':
+        /Oynat/.test(message)?'Press Play, then try dubbing again.':
+        /bağlantı|Mac/.test(message)?'Open Dublaj on your Mac and check the Chrome connection.':
+        'Click to retry or reload the video.';
+      this.show(t(message,hint),'error');
     }
     checkAd() {
       if (!this.alive()) return;
@@ -261,7 +275,7 @@
     }
     async render(index) {
       const cue=this.cues[index];
-      const data=await call({op:'render',text:cue.text,lang:this.lang});
+      const data=await call({op:'render',target:this.target,text:cue.text,lang:this.lang});
       if (!this.alive() || !this.running) return;
       this.cache.set(index,{...makeBlob(data.parts),text:data.text});
       if (this.cache.size>38) {
@@ -307,7 +321,7 @@
         this.playingNow=true;
         a.play().catch(e=>{
           if (!this.alive() || this.slot!==slot || e.name==='AbortError') return;
-          this.fail(new Error(e.name==='NotAllowedError'?'Oynat’a basın, sonra TR’yi açın.':'Türkçe ses oynatılamadı.'));
+          this.fail(new Error(e.name==='NotAllowedError'?'Oynat’a basın, sonra dublajı açın.':'Dublaj sesi oynatılamadı.'));
         }).finally(()=>{if (this.slot===slot) this.playingNow=false;});
       }
     }
@@ -345,21 +359,20 @@
       this.play(clip,i,offset,rate);
     }
     clearListening() {
+      this.node?.port?.postMessage('flush');
       this.serial++; this.backlog=[]; this.samples=[]; this.size=0; this.lastVoice=0;
       for(const c of this.pending) URL.revokeObjectURL(c.url);
       this.pending=[];
     }
-    startListening() {
+    async startListening() {
       const {ctx,source}=this.route;
       this.clearListening();
-      this.show('Konuşma tanınıyor · Birkaç saniye gecikmeli','wait');
+      this.show(t('Konuşma tanınıyor · Birkaç saniye gecikmeli','Recognizing speech · A few seconds behind'),'wait');
       // Request no microphone or screen access. This branch receives only
       // samples from this particular media element and outputs silence.
-      const node=this.node=ctx.createScriptProcessor(4096,1,1);
-      source.connect(node); node.connect(ctx.destination);
-      node.onaudioprocess=e=>{
+      const receive=channel=>{
         if (!this.audible()) return;
-        const channel=e.inputBuffer.getChannelData(0), step=ctx.sampleRate/16000;
+        const step=ctx.sampleRate/16000;
         const block=new Int16Array(Math.floor(channel.length/step));
         let rms=0;
         for (let i=0;i<block.length;i++) {
@@ -383,6 +396,23 @@
           this.lastVoice=0;
         }
       };
+      try {
+        this.route.module ??= ctx.audioWorklet.addModule(chrome.runtime.getURL('capture.js'));
+        await this.route.module;
+        if (!this.alive() || !this.running) return;
+        this.node=new AudioWorkletNode(ctx,'dublaj-capture',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]});
+        this.node.port.onmessage=e=>receive(e.data);
+        this.node.onprocessorerror=()=>{
+          if (this.alive()) this.fail(new Error('Ses işlenemedi. Yeniden deneyin.'));
+        };
+      } catch {
+        // Preserve speech recognition when the browser blocks worklet modules.
+        if (!this.alive() || !this.running) return;
+        this.node=ctx.createScriptProcessor(4096,1,1);
+        this.node.onaudioprocess=e=>receive(e.inputBuffer.getChannelData(0));
+      }
+      source.connect(this.node);
+      this.node.connect(ctx.destination);
     }
     async listen(frame,serial) {
       if (this.transcribing) {
@@ -391,11 +421,11 @@
       }
       this.transcribing=true;
       try {
-        const response=await call({op:'listen',pcm:encode(frame)});
+        const response=await call({op:'listen',target:this.target,pcm:encode(frame)});
         if (!this.alive() || serial!==this.serial || response.silent) return;
         this.pending.push({...makeBlob(response.parts),duration:frame.length/16000,text:response.text});
         if (this.pending.length>3) URL.revokeObjectURL(this.pending.shift().url);
-        if (!this.recognized) this.show('Canlı çeviri · '+this.voice);
+        if (!this.recognized) this.show(t('Canlı çeviri','Live translation')+' · '+this.voice);
         this.recognized=true;
         this.tick();
       } catch(e) { if (this.alive() && serial===this.serial) this.fail(e); }
@@ -416,7 +446,12 @@
       this.mode=''; this.running=false;
       this.stopAudio(); this.clearListening(); this.original(true);
       if (this.node) {
-        this.node.onaudioprocess=null;
+        if (this.node.port) {
+          this.node.onprocessorerror=null;
+          this.node.port.onmessage=null;
+          this.node.port.postMessage('stop');
+          this.node.port.close();
+        } else this.node.onaudioprocess=null;
         this.route.source.disconnect(this.node); this.node.disconnect(); this.node=null;
       }
       for (const c of this.cache.values()) URL.revokeObjectURL(c.url);
@@ -454,8 +489,24 @@
     if (area!=='local') return;
     for (const [k,v] of Object.entries(changes)) if (k in options) options[k]=v.newValue;
     if (changes.automatic) { override=null;refresh(true); }
+    else if (changes.dubbing || changes.englishUI) refresh(true);
     else active?.tick();
   });
+  // The Mac app can change the language or voice independently of Chrome.
+  // Discard any prefetched audio before playing the new profile.
+  let checking=false;
+  async function syncProfile(force=false) {
+    const session=active;
+    if (checking || !session || !session.target || (!force && (!session.running || session.v.paused))) return;
+    checking=true;
+    try {
+      const current=await call({op:'profile'});
+      if (session.alive() && (current.target!==session.target || current.selection!==session.selection)) refresh(true);
+    } catch {} finally { checking=false; }
+  }
+  window.addEventListener('focus',()=>syncProfile(true));
+  document.addEventListener('visibilitychange',()=>{if (!document.hidden) syncProfile(true);});
+  setInterval(()=>syncProfile(),3000);
   document.addEventListener('yt-navigate-start',()=>{busy=true; dispose(); setTimeout(()=>{busy=false;refresh();},2200);});
   document.addEventListener('yt-navigate-finish',()=>{busy=false;refresh();});
   window.addEventListener('pagehide',()=>{busy=true;dispose();});

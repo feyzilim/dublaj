@@ -46,3 +46,8 @@ test('Long ASR tracks stay sorted, bounded and non-overlapping',()=>{
     assert.equal(indexAt(c,c[i].start+.01),i);
   }
 });
+test('Chinese, Arabic and Hindi sentences keep their boundaries',()=>{
+  const lines=['你好。','كيف الحال؟','नमस्ते।','早上好！'];
+  const cues=timeline(lines.map((s,i)=>row(2*i,2,s)));
+  assert.deepEqual(cues.map(c=>c.text),lines);
+});

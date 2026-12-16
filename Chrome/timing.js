@@ -44,7 +44,7 @@ const DublajTiming = (() => {
     let buf=[], cues=[];
     function flush() {
       if (!buf.length) return;
-      const text=buf.map(w=>w.t).join(' ').replace(/\s+([,.!?])/g,'$1');
+      const text=buf.map(w=>w.t).join(' ').replace(/\s+([,.!?。！？，،؟।])/g,'$1');
       if (/[\p{L}\p{N}]/u.test(text)) cues.push({text,start:buf[0].s,end:buf.at(-1).e});
       buf=[];
     }
@@ -52,9 +52,9 @@ const DublajTiming = (() => {
       const w=words[i], next=words[i+1];
       buf.push(w);
       const length=w.e-buf[0].s, gap=next?next.s-w.e:Infinity;
-      const full=/[.!?…]["'”)]*$/.test(w.t) && !/^(Dr|Mr|Mrs|Ms|St|Prof|e\.g|i\.e|[A-Z])\.$/.test(w.t);
+      const full=/[.!?…。！？؟।]["'”)]*$/.test(w.t) && !/^(Dr|Mr|Mrs|Ms|St|Prof|e\.g|i\.e|[A-Z])\.$/.test(w.t);
       if (gap>.78 || (full && length>=1.35) || length>=9 || buf.length>=28 ||
-          (length>=5.4 && (w.boundary || /[,;:]$/.test(w.t))) || (gap>.35 && length>=4.2)) flush();
+          (length>=5.4 && (w.boundary || /[,;:،，、；]$/.test(w.t))) || (gap>.35 && length>=4.2)) flush();
     }
     flush();
     // Merge extremely short overlaps and give a line a little breathing room

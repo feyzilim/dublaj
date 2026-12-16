@@ -4,6 +4,7 @@ import Translation
 import Speech
 import Darwin
 import NaturalLanguage
+import AppKit
 
 private struct Failure: Error {
     let message: String
@@ -76,15 +77,20 @@ private final class Recording: @unchecked Sendable {
 @MainActor private final class Engine {
     private var synth = AVSpeechSynthesizer()
     private var translator: TranslationSession?
-    func translate(_ input:String) async throws -> String {
-        if translator == nil, let strategy = await Dubbing.strategy() {
-            translator = TranslationSession(installedSource:Dubbing.source, target:Dubbing.target, preferredStrategy:strategy)
+    private var translationTarget: String?
+    func translate(_ input:String, to target:OutputLanguage) async throws -> String {
+        if translationTarget != target.id || translator == nil {
+            guard let choice=await Dubbing.option(target), choice.ready else {
+                throw Failure("Dublaj’ı açıp "+target.name+" dil paketini indirin.")
+            }
+            translator = TranslationSession(installedSource:Dubbing.source, target:target.language, preferredStrategy:choice.strategy)
+            translationTarget=target.id
         }
-        guard let translator else { throw Failure("Dublaj uygulamasından İngilizce ve Türkçeyi indirin.") }
+        guard let translator else { throw Failure("Çeviri başlatılamadı.") }
         let result = try await translator.translate(input)
-        let tr = result.targetText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !tr.isEmpty else { throw Failure("Çeviri alınamadı.") }
-        return tr
+        let translated = result.targetText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !translated.isEmpty else { throw Failure("Çeviri alınamadı.") }
+        return translated
     }
     func speak(_ text:String, voice:AVSpeechSynthesisVoice) async throws -> Data {
         // Some system voices end long writes after a few sentences. Split at
@@ -95,8 +101,8 @@ private final class Recording: @unchecked Sendable {
             var end = remaining.endIndex
             if remaining.count > 155 {
                 let region = remaining.prefix(155)
-                let cut = region.lastIndex(where:{ ".!?…".contains($0) })
-                    ?? region.lastIndex(where:{ ", ".contains($0) })
+                let cut = region.lastIndex(where:{ ".!?…？！。؟।".contains($0) })
+                    ?? region.lastIndex(where:{ ", ،、，".contains($0) })
                 end = cut.map { region.index(after:$0) } ?? region.endIndex
             }
             let part = String(remaining[..<end]).trimmingCharacters(in:.whitespacesAndNewlines)
@@ -174,6 +180,8 @@ private struct Request: Decodable {
     let pcm: String?
     let lang: String?
     let voice: String?
+    let target: String?
+    let version: String?
 }
 
 @main struct Host {
@@ -198,18 +206,41 @@ private struct Request: Decodable {
         frame.put(UInt32(data.count)); frame.append(data)
         do { try FileHandle.standardOutput.write(contentsOf:frame) } catch { exit(0) }
     }
+    // Only the extension popup can request setup. Never accept a path,
+    // URL, launch argument or command from a page.
+    @MainActor private static func showSetup(_ target:OutputLanguage) async throws {
+        let ws=NSWorkspace.shared
+        let fm=FileManager.default
+        let candidates=[fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications/Dublaj.app"),
+                        URL(fileURLWithPath:"/Applications/Dublaj.app"),
+                        ws.urlForApplication(withBundleIdentifier:"local.dublaj.app")].compactMap{$0}
+        guard let app=candidates.first(where:{Bundle(url:$0)?.bundleIdentifier=="local.dublaj.app"}) else {
+            throw Failure("Mac’te Dublaj’ı açıp "+target.name+" dilini seçin.")
+        }
+        try target.id.write(to:Dubbing.request,atomically:true,encoding:.utf8)
+        _ = try await ws.openApplication(at:app,configuration:NSWorkspace.OpenConfiguration())
+    }
     @MainActor static func main() async {
         guard CommandLine.arguments.count > 1, CommandLine.arguments[1] == Dubbing.origin else { exit(1) }
         signal(SIGPIPE, SIG_IGN)
-        if URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent().standardizedFileURL.path == Dubbing.root.path {
-            // No browsing information is kept. Only mark that Chrome reached the host.
-            let pulse = Dubbing.root.appendingPathComponent("connected")
-            if !FileManager.default.fileExists(atPath:pulse.path) { try? Data().write(to:pulse,options:.atomic) }
-        }
+        let installedHost=URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent().standardizedFileURL.path == Dubbing.root.path
         let engine = Engine()
         while let q = await Task.detached(operation:{next()}).value {
             do {
-                let voice = Dubbing.voice(q.voice)
+                if installedHost && q.version==Dubbing.version && !FileManager.default.fileExists(atPath:Dubbing.pulse.path) {
+                    try? Data().write(to:Dubbing.pulse,options:.atomic)
+                }
+                let current=Dubbing.current
+                let target:OutputLanguage
+                if let requested=q.target {
+                    guard let language=OutputLanguage.find(requested) else {throw Failure("Dil desteklenmiyor.")}
+                    target=language
+                } else {target=current}
+                if q.op=="profile" {
+                    send(["id":q.id,"ok":true,"target":current.id,"name":current.name,"code":current.code,"selection":current.chosenVoice])
+                    continue
+                }
+                let voice=target.voice(q.voice)
                 if q.op == "language", let text = q.text, text.count <= 180 {
                     let detector = NLLanguageRecognizer()
                     detector.processString(text)
@@ -217,23 +248,36 @@ private struct Request: Decodable {
                     send(["id":q.id,"ok":true,"english":score >= 0.80])
                     continue
                 }
-                if q.op == "status" {
-                    let strategy = await Dubbing.strategy()
-                    let asr = await Dubbing.hasSpeech()
-                    send(["id":q.id,"ok":true,"voice":voice.map(Dubbing.label) ?? "",
-                          "translate":strategy != nil,"asr":asr,"version":"1.0.0"])
+                if ["status","catalog","choose"].contains(q.op) {
+                    let choice=await Dubbing.option(target)
+                    if q.op=="choose" {
+                        guard let choice, voice != nil else {throw Failure("Mac bu dili desteklemiyor.")}
+                        if !choice.ready {
+                            guard installedHost else {throw Failure("Dil paketi yüklü değil.")}
+                            try await showSetup(target)
+                            send(["id":q.id,"ok":true,"setup":true,"name":target.name])
+                            continue
+                        }
+                        guard installedHost else {throw Failure("Kurulu Dublaj uygulamasını kullanın.")}
+                        try Dubbing.save(target)
+                    }
+                    var reply:[String:Any]=["id":q.id,"ok":true,"target":target.id,"name":target.name,
+                          "code":target.code,"selection":target.chosenVoice,"voice":voice.map {Dubbing.label($0)} ?? "",
+                          "translate":choice?.ready ?? false,"asr":await Dubbing.hasSpeech(),"version":Dubbing.version]
+                    if q.op=="catalog" {reply["languages"]=await Dubbing.catalog().map(\.info)}
+                    send(reply)
                     continue
                 }
-                guard let voice else { throw Failure("Türkçe bir macOS sesi yükleyin.") }
+                guard let voice else { throw Failure("Mac’te "+target.name+" bir ses seçin.") }
                 var source = ""
                 if q.op == "listen", let raw = q.pcm, let data = Data(base64Encoded:raw) {
                     source = try await recognize(data)
                     if source.isEmpty { send(["id":q.id,"ok":true,"silent":true]); continue }
-                } else if q.op == "render", let input = q.text, q.lang == "tr" || q.lang == "en" {
+                } else if q.op == "render", let input = q.text, q.lang == target.id || q.lang == "en" {
                     source = input.trimmingCharacters(in:.whitespacesAndNewlines)
                 } else { throw Failure("Geçersiz istek.") }
                 guard !source.isEmpty, source.utf8.count <= 1600 else { throw Failure("Geçersiz cümle uzunluğu.") }
-                let text = q.lang == "tr" && q.op == "render" ? source : try await engine.translate(source)
+                let text = q.lang == target.id && q.op == "render" ? source : try await engine.translate(source,to:target)
                 let audio = try await engine.speak(text,voice:voice)
                 // Chrome accepts at most one MiB per native frame.
                 for start in stride(from:0,to:audio.count,by:510_000) {

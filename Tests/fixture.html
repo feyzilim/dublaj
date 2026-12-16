@@ -10,7 +10,8 @@
   p.getAvailableAudioTracks=()=>[{isDefault:true,id:'de.3'},p.getAudioTrack()];
   p.getPlayerResponse=()=>({videoDetails:{videoId:id(),title:'How does sound travel through water?'},
     captions:{playerCaptionsTracklistRenderer:{captionTracks:id()==='testSpeech'?[]:
-      [{languageCode:lang(),kind:'asr',baseUrl:location.origin+'/api/timedtext?v='+id()+'&lang=en'}]
+      [{languageCode:'es-ES',baseUrl:location.origin+'/api/timedtext?v='+id()+'&lang=es-ES'},
+       {languageCode:lang(),kind:'asr',baseUrl:location.origin+'/api/timedtext?v='+id()+'&lang=en'}]
     }}});
   document.addEventListener('fixture',event=>{
     document.dispatchEvent(new Event('yt-navigate-start'));

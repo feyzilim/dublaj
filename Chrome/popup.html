@@ -9,18 +9,24 @@
   <header>
     <img src="icon48.png" alt="" width="35" height="35">
     <h1>Dublaj</h1>
-    <span class="lang">EN <span>→</span> TR</span>
+    <span class="lang">EN <span>→</span> <b id="code">···</b></span>
+    <button id="locale">English</button>
   </header>
   <main>
     <section id="current">
-      <p class="eyebrow">BU VİDEO</p>
+      <p class="eyebrow" id="now">BU VİDEO</p>
       <div id="status" role="status">Bağlanıyor…</div>
-      <button id="change" hidden>Türkçe dinle</button>
+      <button id="change" hidden>Dublajı aç</button>
     </section>
-    <label for="automatic"><span>Otomatik seslendir<small>İngilizce videolar açıldığında</small></span><input type="checkbox" role="switch" id="automatic"></label>
-    <label for="subtitles"><span>Türkçe metni göster</span><input type="checkbox" role="switch" id="subtitles"></label>
+    <div class="language">
+      <label for="target" id="targetLabel">Dublaj dili</label>
+      <select id="target" disabled><option>…</option></select>
+      <small id="hint" role="status"></small>
+    </div>
+    <label for="automatic"><span><span id="autoLabel">Otomatik seslendir</span><small id="autoNote">İngilizce videolar açıldığında</small></span><input type="checkbox" role="switch" id="automatic"></label>
+    <label for="subtitles"><span id="textLabel">Çevrilmiş metni göster</span><input type="checkbox" role="switch" id="subtitles"></label>
     <div class="volume">
-      <label for="gain">Dublaj sesi <output for="gain" id="value">%100</output></label>
+      <label for="gain"><span id="volumeLabel">Dublaj sesi</span> <output for="gain" id="value">%100</output></label>
       <input type="range" id="gain" min="0" max="100" value="100" step="1">
     </div>
   </main>

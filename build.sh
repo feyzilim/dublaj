@@ -22,7 +22,7 @@ compile Mac/Icon.swift -o "$cache/icons"
 iconutil --convert icns "$cache/AppIcon.iconset" -o "$app/Resources/AppIcon.icns"
 cp Mac/Info.plist "$app/Info.plist"
 # Include only the runtime files, never a developer's local credentials or caches.
-cp Chrome/{manifest.json,worker.js,youtube.js,timing.js,player.js,popup.html,popup.css,popup.js} "$app/Resources/Chrome/"
+cp Chrome/{manifest.json,worker.js,capture.js,youtube.js,timing.js,player.js,popup.html,popup.css,popup.js} "$app/Resources/Chrome/"
 cp LICENSE "$app/Resources/LICENSE"
 cp LICENSE "$app/Resources/Chrome/LICENSE"
 compile Mac/Shared.swift Mac/Host.swift -o "$app/Helpers/DublajHost"

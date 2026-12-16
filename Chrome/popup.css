@@ -26,3 +26,8 @@ output{color:var(--mint)}
 footer{padding:13px 20px 16px;gap:8px;font-size:12px;color:var(--muted)}
 i{height:7px;flex:none;width:7px;border-radius:50%;background:#ffb47c}footer.ok i{background:var(--mint)}
 :focus-visible{outline:2px solid #facc7e;outline-offset:3px}
+#locale{background:transparent;color:var(--muted);font-size:12px;width:auto;margin:0;padding:4px 0 4px 7px}
+#locale:hover{color:white}
+.language{padding:12px 1px 14px;border-bottom:1px solid var(--line)}
+#target{display:block;width:100%;margin-top:6px;color:#f7f8f2;background:#253736;border:1px solid #47625d;border-radius:9px;font:500 14px "Avenir Next",sans-serif;padding:7px;cursor:pointer}
+#hint:not(:empty){margin-top:6px;color:#ffcb93}

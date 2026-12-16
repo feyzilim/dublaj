@@ -36,3 +36,8 @@ __pycache__/
 *.log
 voice.txt
 connected
+voice-*.txt
+target.txt
+setup-language.txt
+setup-complete-*
+connected-*

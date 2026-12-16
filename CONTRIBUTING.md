@@ -1,54 +1,64 @@
-# Geliştirme ve testler
+# Building and testing Dublaj
 
-Önce [kişisel kullanım lisansını](LICENSE) okuyun. Bireysel olarak aynı lisansla değişiklik önerebilirsiniz. Hata bildirirken macOS ve Chrome sürümlerini, beklenen sonucu ve sorunu tekrarlama adımlarını yazın. Gizli videoları, çerezleri, imzalı altyazı bağlantılarını veya kişisel kayıtları paylaşmayın.
+Read the [personal use license](LICENSE) before contributing. Individuals can propose changes under the same terms. If you want to install the app, follow the [user guide](USER_GUIDE.md) instead.
 
-## Derleme
+## Build from source
+
+Use an Apple Silicon Mac running macOS 26.4 or later with Xcode and an SDK that supports the translation and speech APIs below. The release build uses Xcode 27.1.
 
 ```sh
+git clone https://github.com/feyzilim/dublaj.git
+cd dublaj
 ./build.sh
+open build/Dublaj.app
 ```
 
-Varsayılan çıktı `build/Dublaj.app` konumundadır. Başka bir hedef için betiğe bir uygulama yolu verin. Özel hedefle tarayıcı testini çalıştırırken `DUBLAJ_APP` ortam değişkenini aynı yola ayarlayın.
+The script compiles the Swift sources, generates the icons, bundles the Chrome extension and license, and verifies the local signature. To change the output location, pass an app path to `./build.sh`. Set `DUBLAJ_APP` to that path when running the browser test. The optional `DUBLAJ_CACHE` variable points to a reusable Swift module cache.
 
-Betik Swift kaynaklarını derler, simgeleri üretir, uzantı ile lisans metnini pakete kopyalar ve yerel kod imzasını doğrular. Mac uygulamasını yeniden açmak yerel yardımcıyı ve uzantı dosyalarını günceller. Chrome’daki Dublaj kartından uzantıyı yeniden yükleyip YouTube sekmelerini yenileyin.
+Opening the app installs or updates the local helper and unpacked extension in `~/Library/Application Support/Dublaj`. To test a new build manually, quit any previous copy, open the new app, reload the extension at `chrome://extensions` and refresh the YouTube tab.
 
-## Bileşenler
+## Project map
 
-| Dosya | Sorumluluk |
+| File | Responsibility |
 | --- | --- |
-| [Mac/Dublaj.swift](Mac/Dublaj.swift) | Dil indirme, ses seçimi, önizleme ve Chrome bağlantısının kurulumu |
-| [Mac/Shared.swift](Mac/Shared.swift) | Dil, ses, uygulama dizinleri ve uzantı kimliği |
-| [Mac/Host.swift](Mac/Host.swift) | Yerel konuşma tanıma, çeviri ve parçalar halinde 16 bit tek kanallı WAV aktarımı |
-| [Chrome/worker.js](Chrome/worker.js) | Uzantı ve yerel yardımcı arasında iletişim |
-| [Chrome/youtube.js](Chrome/youtube.js) | Oynatıcı dilini ve zamanlı altyazıları bulma |
-| [Chrome/timing.js](Chrome/timing.js) | Altyazıları konuşma birimlerine ayırma ve zamanlama |
-| [Chrome/player.js](Chrome/player.js) | Dublaj kuyruğu, özgün ses, video olayları ve altyazısız mod |
+| [Mac/Dublaj.swift](Mac/Dublaj.swift) | Setup guide, downloads, voice previews, preferences and Chrome registration |
+| [Mac/Shared.swift](Mac/Shared.swift) | Supported languages, voice matching, model availability and shared settings |
+| [Mac/Host.swift](Mac/Host.swift) | Native message handling, speech recognition, translation and chunked mono WAV responses |
+| [Mac/Icon.swift](Mac/Icon.swift) | Generation of app and extension icons |
+| [Chrome/worker.js](Chrome/worker.js) | Sender checks, native port, request timeouts and settings notifications |
+| [Chrome/youtube.js](Chrome/youtube.js) | Source language detection and timed captions for the chosen language |
+| [Chrome/timing.js](Chrome/timing.js) | Sentence grouping, timestamps and playback rates |
+| [Chrome/player.js](Chrome/player.js) | Audio replacement, player events, queue management and speech fallback |
+| [Chrome/capture.js](Chrome/capture.js) | Mono sample collection from the video for local speech recognition |
+| [Chrome/popup.js](Chrome/popup.js) | Language selection and per-profile playback controls |
 
-Mac tarafı Apple’ın [TranslationSession](https://developer.apple.com/documentation/translation/translationsession), [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber) ve [AVSpeechSynthesizer](https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer) arayüzlerini kullanır. Chrome bağlantısı [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) üzerinden kurulur.
+The Mac app uses Apple’s [TranslationSession](https://developer.apple.com/documentation/translation/translationsession), [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber) and [AVSpeechSynthesizer](https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer). The extension uses [Chrome native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
 
-`manifest.json` içindeki `key` alanı uzantı kimliğini sabit tutan açık anahtardır. Kendi uzantı kimliğinizi kullanıyorsanız `Dubbing.origin` ile testlerdeki izin verilen kimlikleri de güncelleyin. Özel anahtarları depoya eklemeyin.
+The `key` field in the extension manifest is a public key that keeps the extension ID stable. If you change it, update `Dubbing.origin` and the allowed origins in the tests. Never commit a private key. Keep setup requests restricted to the extension popup. Website messages must never be able to select a language, open apps or supply a file path.
 
-## Testler
+## Tests
 
-Zamanlama testleri için Node.js yeterlidir.
+Run the JavaScript tests with a recent version of Node.js.
 
 ```sh
-node --test Tests/timing.test.cjs
+node --test Tests/*.test.cjs
 ```
 
-Tam testler için Mac uygulamasını derleyin. Python 3, FFmpeg, Google Chrome for Testing, Samantha sesi, bir Türkçe ses ve İngilizce konuşma tanıma ile İngilizce–Türkçe çeviri paketleri gerekir.
+For the integration tests, build the app and install Python 3, FFmpeg and Google Chrome for Testing. You also need the Samantha English voice, Turkish and Spanish voices, English speech recognition and English-to-Turkish translation. Install English-to-Spanish translation to exercise the second translation pair.
 
 ```sh
 python3 Tests/host.py build/Dublaj.app/Contents/Helpers/DublajHost "$(mktemp -d)"
 python3 Tests/browser.py
 ```
 
-- `host.py` geçersiz isteklerin reddini, çeviriyi, ses üretimini, uzun ses aktarımını, dil algılamayı, İngilizce konuşmayı ve sessiz girdiyi sınar.
-- `browser.py` derlenmiş uzantının geçici bir kopyasını ve ayrı bir Chrome for Testing profilini kullanır. Yapay test videosu için yalnızca test sırasında yerel bir HTTP sunucusu açar. Oluşturduğu geçici Chrome for Testing bağlantı kaydını test sonunda kaldırır.
-- Tarayıcı testi özgün sesin kapanmasını, duraklatmayı, iki yönde sarmayı, hız ve ses düzeyi değişikliklerini, reklam geçişini, sayfa değişimini, altyazısız tanımayı ve hata sonrasında orijinal sese dönüşü denetler.
+- `host.py` checks origin validation, invalid requests, language discovery, speech synthesis, multi-frame audio, language detection, speech recognition and silence. When the Spanish pack is present, it also checks translation and speech recognition in Spanish before switching back to Turkish.
+- `browser.py` creates a temporary extension copy and a separate Chrome for Testing profile. It serves a synthetic video on the loopback interface, overrides language preferences only for the test and cleans up its temporary host registration. The production extension has no localhost permission.
+- `playback.js` checks audio isolation, pause and resume, seeking in both directions, playback speed, volume, mute, ads, language changes on the same video, navigation, speech fallback and restoration after an error.
 
-Tarayıcı testi Chrome for Testing’i Playwright önbelleğinde arar. Başka bir konum için `CHROME_FOR_TESTING` değişkenini tarayıcının çalıştırılabilir dosyasının tam yoluna ayarlayın. Normal kullanımda test araçları gerekmez.
+The browser test looks in the Playwright cache. If you installed Chrome for Testing elsewhere, set `CHROME_FOR_TESTING` to the full path of its executable.
 
-## Değişiklik önerme
+## Propose a change
 
-Kendi GitHub kopyanızda bir dal oluşturun. Değişikliği ve çalıştırdığınız testleri açıklayan bir pull request açın. Kullanıcıya görünen davranış değiştiyse ilgili kılavuzu güncelleyin. Derlenmiş uygulamaları veya test sırasında üretilen sesleri eklemeyin.
+Open a pull request from a branch in your fork. Describe what changed, how you tested it and any user-visible limitations. Update the English documentation if the setup or controls changed. Keep generated audio, local preferences, credentials and compiled applications out of the repository.
+
+For bug reports, include your macOS and Chrome versions, the selected language, what you expected and steps to reproduce the problem. Omit private video links, cookies, signed caption URLs and personal recordings.

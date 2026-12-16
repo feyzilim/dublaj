@@ -9,6 +9,10 @@
   const language = t => {
     const raw=typeof t==='string' ? t : t?.languageCode || t?.lang || t?.id || t?.audioTrackId || t?.language || '';
     const code=String(raw).toLowerCase().split(/[._-]/)[0];
+    if (code==='zh') return /[-_](?:tw|hk|mo|hant)\b/i.test(raw)?'zh-Hant':'zh-Hans';
+    if (code==='iw') return 'he';
+    if (code==='in') return 'id';
+    if (code==='no') return 'nb';
     if (code==='eng') return 'en';
     if (code==='tur') return 'tr';
     return /^[a-z]{2,3}$/.test(code) && !['und','zxx','mul'].includes(code) ? code : '';
@@ -61,7 +65,7 @@
     const u = safely(()=>new URL(raw,location.href));
     if (!u || u.origin !== location.origin || u.pathname !== '/api/timedtext' || u.searchParams.get('v') !== id) return null;
     const lang = u.searchParams.get('tlang') || u.searchParams.get('lang') || '';
-    return lang.split('-')[0] === code ? u : null;
+    return language(lang) === code ? u : null;
   }
   async function read(url) {
     if (!url) return [];
@@ -137,8 +141,8 @@
       }
     }
   }
-  async function load(id, forced, current) {
-    const key = id+(forced?':manual':':auto');
+  async function load(id, forced, current, target) {
+    const key = id+':'+target+(forced?':manual':':auto');
     if (cache.has(key)) return cache.get(key);
     let p, tracks, info, lang='', title='';
     for (let attempt=0;attempt<36 && current();attempt++) {
@@ -163,10 +167,10 @@
     }
     if (!p || !current() || !tracks) return {error:'Oynatıcı henüz hazır değil. Yeniden deneyin.'};
     const en = tracks.filter(t=>language(t)==='en').sort((a,b)=>Number(a.kind==='asr')-Number(b.kind==='asr'));
-    const humanTR = tracks.find(t=>language(t)==='tr' && t.kind!=='asr');
+    const humanTarget = tracks.find(t=>language(t)===target && t.kind!=='asr');
     const english = lang==='en' || (!lang && en.length>0);
-    if (!forced && !english) return {skip:true, lang, title, reason:lang ? 'Algılanan dil '+lang.toUpperCase()+'. Türkçe dinlemek için tıklayın.' : 'Dil belirlenemedi. İngilizceyse bu videoda başlatın.'};
-    for (const track of [humanTR, ...en.slice(0,2)].filter(Boolean)) {
+    if (!forced && !english) return {skip:true, lang, title, reason:lang ? 'Algılanan dil '+lang.toUpperCase()+'. Dublaj için tıklayın.' : 'Dil belirlenemedi. İngilizceyse bu videoda başlatın.'};
+    for (const track of [humanTarget, ...en.slice(0,2)].filter(Boolean)) {
       if (!current()) break;
       const code=language(track);
       const url=captionURL(track.baseUrl,id,code);
@@ -186,11 +190,12 @@
     const request = safely(()=>JSON.parse(event.detail));
     const id=idFromURL();
     if (!id || request?.id!==id || !/^[\w-]{6,32}$/.test(id) || typeof request.ticket !== 'string' || request.ticket.length>80) return;
+    if (typeof request.target!=='string' || !/^(?:[a-z]{2}|zh-Hans|zh-Hant)$/.test(request.target)) return;
     if (busy && busy.id===id && busy.ticket===request.ticket) return;
     const state = busy = {id,ticket:request.ticket};
     const current=()=>busy===state && idFromURL()===id;
     let answer;
-    try { answer=await load(id,request.force===true,current); }
+    try { answer=await load(id,request.force===true,current,request.target); }
     catch { answer={error:'Altyazılar okunamadı. Videoyu yeniden yükleyin.'}; }
     if (current()) document.dispatchEvent(new CustomEvent('dublaj-response',{detail:JSON.stringify({...answer,id,ticket:request.ticket})}));
     if (busy===state) busy=null;

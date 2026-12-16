@@ -1,0 +1,50 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const manifest=require('../Chrome/manifest.json');
+const script=fs.readFileSync(require.resolve('../Chrome/worker.js'),'utf8');
+function setup() {
+  const posts=[], updates=[], listeners={};
+  const capture=name=>({addListener:fn=>listeners[name]=fn});
+  const channel={postMessage:q=>posts.push(q),onDisconnect:capture('disconnect'),onMessage:capture('answer')};
+  const root='chrome-extension://fixture/';
+  const chrome={runtime:{id:'fixture',getURL:s=>root+s,getManifest:()=>manifest,
+    connectNative:()=>channel,onInstalled:capture('install'),onStartup:capture('start'),onMessage:capture('send')},
+    storage:{local:{set:obj=>updates.push(obj)}}};
+  vm.runInNewContext(script,{chrome,clearTimeout:()=>{},setTimeout:()=>1});
+  const page={id:'fixture',origin:'https://www.youtube.com',frameId:0};
+  const popup={id:'fixture',url:root+'popup.html'};
+  return {posts,updates,page,popup,...listeners,answer:msg=>listeners.answer(msg)};
+}
+test('Setup handshake carries the exact extension version',()=>{
+  const {posts,install,start}=setup();
+  install(); start();
+  assert.deepEqual(posts.map(q=>q.op),['profile','profile']);
+  assert.ok(posts.every(q=>q.version===manifest.version));
+});
+test('Only the extension popup can request setup or persist a language',()=>{
+  const {posts,updates,send,answer,page,popup}=setup();
+  const change={op:'choose',target:'es'};
+  for (const sender of [page,{...popup,id:'other'},{...page,frameId:3}]) send(change,sender,()=>{});
+  send({op:'catalog'},page,()=>{});
+  send({op:'choose',target:'../bad'},popup,()=>{});
+  assert.equal(posts.length,0);
+  send(change,popup,()=>{});
+  answer({id:posts[0].id,ok:true,setup:true});
+  assert.equal(updates.length,0);
+  send(change,popup,()=>{});
+  answer({id:posts[1].id,ok:true,target:'es',selection:''});
+  assert.equal(updates[0].dubbing.target,'es');
+});
+test('A render request accepts only English or the matching target',()=>{
+  const {posts,send,page}=setup();
+  const q={op:'render',target:'zh-Hant',lang:'zh-Hant',text:'你好。',path:'/invalid'};
+  for (const bad of [{...q,lang:'zh-Hans'},{...q,target:'bad'},{...q,text:'x'.repeat(801)}]) send(bad,page,()=>{});
+  send(q,{...page,origin:'https://example.org'},()=>{});
+  send(q,{...page,frameId:1},()=>{});
+  send(q,page,()=>{});
+  send({...q,lang:'en'},page,()=>{});
+  assert.deepEqual(posts.map(q=>q.lang),['zh-Hant','en']);
+  assert.ok(posts.every(q=>!('path' in q)));
+});

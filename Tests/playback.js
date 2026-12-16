@@ -50,6 +50,21 @@
     await until(()=>!dub.paused,'Ad resume');
     await report('Forward / backward / speed / volume / mute / ads OK');
     v.pause();v.playbackRate=1;v.volume=1;
+    v.currentTime=.1;
+    const changeTarget=async id=>{
+      await chrome.storage.local.set({testTarget:id,dubbing:{target:id}});
+      await until(()=>state()?.target===id && state().mode==='cues','Switch to '+id,11000);
+    };
+    await changeTarget('es');
+    const spanish=state();
+    check(spanish.lang==='es' && spanish.cache.get(0)?.text==='Esta es una frase en español.','Spanish manual caption');
+    check(!a.cache.size && dub.paused && v.paused,'Stale voice or unrequested resume');
+    await v.play();
+    await until(()=>!spanish.player.paused && spanish.player.currentTime>.12,'Spanish voice');
+    v.pause();
+    await changeTarget('tr');
+    check(!spanish.cache.size && spanish.player.paused && state().lang==='en','Return to translated English');
+    await report('Turkish → Spanish captions → Turkish on same video OK');
     testApi.setVideo(false);
     await sleep(140);
     check(dub.paused && a.route.gain.gain.value===1,'Original audio restore');
@@ -61,6 +76,7 @@
     await v.play();
     await until(()=>state()?.recognized && !state().player.paused,'Real ASR -> Turkish audio',13000);
     const b=state();
+    check(b.node instanceof AudioWorkletNode,'AudioWorklet was not loaded');
     await report('ASR · '+b.liveClip.text);
     check(b.route.gain.gain.value===0,'ASR original not silenced');
     v.pause();await sleep(130);

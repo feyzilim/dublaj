@@ -10,6 +10,7 @@ def call(op, **opts):
     global index
     index+=1
     start=time.monotonic()
+    if op in ('render','status','listen'): opts.setdefault('target','tr')
     req=json.dumps(dict(id=index,op=op,**opts)).encode()
     pr.stdin.write(struct.pack('<I',len(req))+req)
     pr.stdin.flush()
@@ -52,6 +53,25 @@ try:
     assert call('listen',pcm=base64.b64encode(bytes(64000)).decode()).get('silent')
     assert call('language',text='How does sound travel through water?')['english']
     assert not call('language',text='Bugün hava neden bu kadar güzel?')['english']
+    profile=call('profile')
+    catalog=call('catalog')
+    assert catalog['target']==profile['target'] and catalog['version']=='1.1.0'
+    available={item['id']:item for item in catalog['languages']}
+    assert available['tr']['ready'] and len(available)==len(catalog['languages'])
+    assert not call('render',target='../../invalid',lang='en',text='test')['ok']
+    assert not call('render',target='es',lang='tr',text='test')['ok']
+    if 'es' in available:
+        spanish='La reunión empieza a las tres.'
+        assert call('render',target='es',lang='es',text=spanish)['text']==spanish
+        if available['es']['ready']:
+            r=call('render',target='es',lang='en',text='The meeting starts at three.')
+            assert r['ok'] and 'tres' in r['text'].lower(), r
+            r=call('listen',target='es',pcm=base64.b64encode(pcm).decode())
+            assert r['ok'] and 'meeting' in r['source'].lower() and r['text']!=r['source']
+            r=call('render',target='tr',lang='en',text='The meeting starts at three.')
+            assert r['ok'] and 'toplant' in r['text'].lower(), r
+        else: print('Spanish translation pack unavailable. Tested direct Spanish captions.')
+    assert call('profile')['target']==profile['target']
     print("PASS")
 finally:
     pr.stdin.close()

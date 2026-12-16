@@ -43,7 +43,8 @@ class Handler(BaseHTTPRequestHandler):
             typ='video/webm'
         elif path=='/api/timedtext':
             typ='application/json'
-            data=json.dumps(dict(events=[dict(tStartMs=i*5000,dDurationMs=4900,segs=[{'utf8':line}]) for i,line in enumerate(captions)])).encode()
+            lines=['Esta es una frase en español.']*len(captions) if 'lang=es-ES' in self.path else captions
+            data=json.dumps(dict(events=[dict(tStartMs=i*5000,dDurationMs=4900,segs=[{'utf8':line}]) for i,line in enumerate(lines)])).encode()
         else: self.send_error(404);return
         if self.headers.get('Range','').startswith('bytes=') and path=='/sample.webm':
             i=int(self.headers['Range'][6:].split('-')[0])
@@ -67,10 +68,16 @@ with tempfile.TemporaryDirectory(prefix='dublaj-') as d:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     shutil.copytree(app/'Contents/Resources/Chrome',ext)
     manifest=json.loads((ext/'manifest.json').read_text())
-    for script in manifest['content_scripts']: script['matches']=['http://127.0.0.1/*']
+    for script in manifest['content_scripts']+manifest['web_accessible_resources']: script['matches']=['http://127.0.0.1/*']
     (ext/'manifest.json').write_text(json.dumps(manifest))
     worker=ext/'worker.js'
-    worker.write_text(worker.read_text().replace("'https://www.youtube.com','https://m.youtube.com'",repr(origin)))
+    # Route test preferences to the fixture profile only. No real app settings change.
+    worker.write_text(worker.read_text().replace("'https://www.youtube.com','https://m.youtube.com'",repr(origin))
+        .replace('function native(q,send) {', """function native(q,send) {
+  if (!['status','profile'].includes(q.op)) return testNative(q,send);
+  chrome.storage.local.get({testTarget:'tr'}).then(({testTarget})=>testNative({op:'status',target:testTarget},send));
+}
+function testNative(q,send) {"""))
     player=ext/'player.js'
     player.write_text(player.read_text().replace('  const routes=',"  globalThis.testApi={state:()=>active,setVideo:value=>setVideo(value)};\n  const routes=")+'\n'+(root/'Tests/playback.js').read_text().replace('REPORT_PATH',secret))
     reg={'name':'local.dublaj.mac','description':'Dublaj test','type':'stdio','path':str(host),'allowed_origins':['chrome-extension://okanldlpaipgoeekhkfllfmdcbiojjhl/']}

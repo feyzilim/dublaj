@@ -1,69 +1,48 @@
-<p align="center"><img src="Chrome/icon128.png" width="88" height="88" alt="Dublaj ses dalgası"></p>
+<p align="center"><img src="Chrome/icon128.png" width="88" height="88" alt="Dublaj waveform"></p>
 
 # Dublaj
 
-İngilizce YouTube videolarını Mac’inizde Türkçe dinleyin. Dublaj, Chrome’da videonun orijinal sesini kapatır ve Türkçe konuşmayı video ile birlikte oynatır. Duraklattığınızda ses de durur. İleri ya da geri sardığınızda yeni konumdan devam eder.
+Listen to English YouTube videos in your preferred language. Dublaj replaces the video’s original audio with a voice from your Mac. Pause the video and the voice pauses too. Use the language button on the player to switch back to the original audio.
 
-**Apple Silicon · macOS 26.4 ve üzeri · Google Chrome · İngilizce → Türkçe**
+**Apple Silicon · macOS 26.4 or later · Google Chrome**
 
-> **Yalnızca kişisel kullanım.** Ticari ve kurumsal kullanım yasaktır. [Lisansı okuyun](LICENSE).
->
-> **Personal use only.** This source-available Mac app and Chrome extension dub English YouTube videos into Turkish on your device. Commercial and organizational use is prohibited. [Read the license in English](LICENSE).
+[**Download Dublaj 1.1.0 for Mac**](https://github.com/feyzilim/dublaj/releases/download/v1.1.0/Dublaj-1.1.0-macOS-arm64.zip) · [User guide](USER_GUIDE.md) · [Build and test](CONTRIBUTING.md) · [Release notes](https://github.com/feyzilim/dublaj/releases)
 
-[Kurulum](#kurulum) · [Kullanım ve sorun giderme](KULLANIM.md) · [Derleme ve testler](CONTRIBUTING.md) · [Lisans](LICENSE)
+> **Personal use only.** Commercial and organizational use is prohibited. Read the [Dublaj Personal Use License](LICENSE) before installing.
 
-## Nasıl çalışır?
+## Get started
 
-1. Varsa videoya eklenmiş Türkçe altyazıyı seslendirir.
-2. Türkçe altyazı yoksa İngilizce altyazıyı cümlelere ayırır ve Mac’te Türkçeye çevirir.
-3. Kullanılabilir altyazı bulamazsa videodaki İngilizce konuşmayı Mac’te tanımayı dener. Bu modda ses birkaç saniye geriden gelir.
+The download includes the Mac app and Chrome extension. You can install both without Terminal, Xcode or an API key.
 
-Apple’ın cihazdaki seslerini kullanır. Ücretli API, API anahtarı veya ayrı bir sunucu gerekmez. İnternet bağlantısı YouTube ve ilk kurulumda eksik Apple dil paketlerini indirmek için gereklidir.
+1. **Open the app.** Unzip the download, move **Dublaj** to Applications and open it. The app has a local signature and has not been notarized by Apple. If macOS blocks it, review [Apple’s guidance](https://support.apple.com/en-us/102445) and verify the source before continuing.
+2. **Choose a language and voice.** Click **Listen** to preview the voice, then **Continue**. The default output language is Turkish. Use the globe button to switch the setup screen between English and Turkish.
+3. **Prepare your Mac.** Follow the prompts for any missing language packs. English speech recognition is optional and helps with videos that have no usable captions.
+4. **Connect Chrome.** Click **Open Chrome**, turn on **Developer mode** and click **Load unpacked**. In Dublaj, click **Show in Finder**. Drag the selected **Chrome** folder into the file picker and click **Select**. The [illustrated Chrome instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) show where to find the controls.
 
-## Kurulum
+When you see **Ready to listen**, click **Open YouTube** or reload an existing YouTube tab. Play an English video. You can close the Mac app.
 
-Apple Silicon işlemcili bir Mac, Google Chrome ve macOS 26.4 veya daha yeni bir SDK içeren tam Xcode kurulumu gerekir. İlk sürüm Xcode 27.1 ile derlendi. Uygulama ve uzantı kaynak koddan birlikte hazırlanır.
+Already using version 1.0? [Update the existing extension](USER_GUIDE.md#update-dublaj) to keep your voice preference.
 
-### 1. Mac uygulamasını derleyin
+## Languages
 
-Terminal’de aşağıdaki komutları çalıştırın.
+Choose **Dub language** in the Chrome extension to switch languages during a video. The Mac app lets you pick and preview a different voice for each language. If a language needs a download, Dublaj opens the setup screen.
 
-```sh
-git clone https://github.com/feyzilim/dublaj.git
-cd dublaj
-./build.sh
-open build/Dublaj.app
-```
+The catalog includes up to 25 choices across 24 languages. The list on your Mac depends on the available Apple voices and translation models.
 
-Derleme betiği uygulamayı yerel olarak imzalar. Uygulamayı kalıcı olarak saklamak için Finder ile kendi Uygulamalar klasörünüze taşıyabilirsiniz.
+Arabic, Chinese (Simplified and Traditional), Danish, Dutch, Finnish, French, German, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Norwegian Bokmål, Polish, Portuguese, Russian, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese.
 
-### 2. Dilleri ve sesi hazırlayın
+## How it works
 
-Dublaj’da İngilizce → Türkçe çeviri ile konuşma tanıma durumlarını kontrol edin. Eksik paketlerin indirme düğmelerine basın. Bir Türkçe ses seçin ve **Dinle** ile deneyin. Geliştirilmiş Yelda ve Cem seslerini macOS’in Erişilebilirlik ayarlarından indirebilirsiniz.
+- Dublaj first looks for a caption track in the selected language. If one is available, it reads the captions directly.
+- Otherwise it groups English captions into phrases, translates them and fits the speech to the video timeline. Seeking, pausing and playback speed changes update the voice track.
+- When captions are unavailable, Dublaj can recognize English speech from the video. This mode runs several seconds behind and may miss the last words of a clip.
 
-### 3. Chrome uzantısını yükleyin
+Translation, speech recognition and voice generation run locally. YouTube streaming and Apple language downloads need an internet connection. Dublaj has no paid API, account requirement or separate translation server. It requests no microphone or screen recording access.
 
-1. Chrome’da `chrome://extensions` sayfasını açın.
-2. **Geliştirici modu** seçeneğini açıp **Paketlenmemiş öğe yükle** düğmesine basın.
-3. Dosya penceresinde **⇧⌘G** tuşlarına basın. Aşağıdaki klasör yolunu girin ve klasörü seçin.
+Dublaj replaces the entire original soundtrack, including music and effects. It uses the Apple voice you choose. Speech recognition, captions and automatic translations can make mistakes, particularly with names and overlapping dialogue. See the [user guide](USER_GUIDE.md) for playback controls, privacy details and troubleshooting.
 
-   ```text
-   ~/Library/Application Support/Dublaj/Chrome
-   ```
+## License
 
-4. Chrome araç çubuğundan Dublaj’ı açın. **Mac bağlı** yazısını gördüğünüzde açık YouTube sekmelerini yenileyin.
+The source is public under the [Dublaj Personal Use License 1.0](LICENSE). Individuals may use, study and modify the software for personal, noncommercial purposes and share source code under the same terms. The license prohibits commercial and organizational use, redistribution of compiled copies and offering the software as a service.
 
-İngilizce bir video açın. Oynatıcıdaki **TR** düğmesiyle orijinal ses ve Türkçe arasında geçiş yapabilirsiniz. Dublaj’ın Mac penceresini kapatsanız da uzantı çalışır.
-
-## Gizlilik ve sınırlar
-
-- Uzantı yalnızca `www.youtube.com` ve `m.youtube.com` sayfalarında çalışır. Mikrofon veya ekran kaydı izni istemez.
-- Çeviri, konuşma tanıma ve ses üretimi cihazda yapılır. Dublaj, video sesini ve altyazı metnini ayrı bir çeviri hizmetine göndermez.
-- Dublaj orijinal kanalın tamamını kapatır. Müzik ve efektler de sessize alınır. Duyduğunuz ses seçtiğiniz macOS sesidir.
-- Otomatik altyazılar ve çeviriler hata yapabilir. Altyazısız modda video bitince son sözlerin bir kısmı duyulamayabilir. Ayrıntılar için [kullanım kılavuzuna](KULLANIM.md) bakın.
-
-## Lisans
-
-[Dublaj Kişisel Kullanım Lisansı 1.0](LICENSE) bireylere kişisel ve ticari olmayan amaçlarla kodu inceleme, çalıştırma, değiştirme ve aynı koşullarla ücretsiz kaynak kodu paylaşma izni verir. Şirket içinde kullanım, müşteri işleri ve gelir getiren içerik üretimi yasaktır. Derlenmiş kopyaların yeniden dağıtımına izin verilmez.
-
-Kaynak kodu herkese açıktır. Ticari kullanım kısıtlaması nedeniyle proje [Open Source Initiative’ın açık kaynak tanımının](https://opensource.org/osd) dışında kalır.
+The project is **source-available**. The commercial restriction places it outside the [Open Source Definition](https://opensource.org/osd).
