@@ -1,8 +1,10 @@
 <p align="center"><img src="Chrome/icon128.png" width="88" height="88" alt="Dublaj waveform"></p>
 
-# Dublaj
+# Dublaj — YouTube video translator for Mac
 
-Listen to English YouTube videos in your preferred language. Dublaj replaces the video’s original audio with a voice from your Mac. Pause the video and the voice pauses too. Use the language button on the player to switch back to the original audio.
+Dublaj pairs a YouTube dubbing extension for Chrome with a Mac app. Listen to English tutorials, lectures and interviews in up to 24 languages, including Turkish and Spanish.
+
+Choose an Apple voice and play the video as usual. The voice pauses when you pause YouTube. Translation and speech run on your Mac, with no subscription or API key.
 
 **Apple Silicon · macOS 26.4 or later · Google Chrome**
 
@@ -10,20 +12,22 @@ Listen to English YouTube videos in your preferred language. Dublaj replaces the
 
 > **Personal use only.** Commercial and organizational use is prohibited. Read the [Dublaj Personal Use License](LICENSE) before installing.
 
-## Get started
+## How to translate YouTube videos in Chrome
 
-The download includes the Mac app and Chrome extension. You can install both without Terminal, Xcode or an API key.
+The download includes the Mac app and Chrome extension. You can install both without Terminal or Xcode.
 
 1. **Open the app.** Unzip the download, move **Dublaj** to Applications and open it. The app has a local signature and has not been notarized by Apple. If macOS blocks it, review [Apple’s guidance](https://support.apple.com/en-us/102445) and verify the source before continuing.
 2. **Choose a language and voice.** Click **Listen** to preview the voice, then **Continue**. The default output language is Turkish. Use the globe button to switch the setup screen between English and Turkish.
 3. **Prepare your Mac.** Follow the prompts for any missing language packs. English speech recognition is optional and helps with videos that have no usable captions.
 4. **Connect Chrome.** Click **Open Chrome**, turn on **Developer mode** and click **Load unpacked**. In Dublaj, click **Show in Finder**. Drag the selected **Chrome** folder into the file picker and click **Select**. The [illustrated Chrome instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) show where to find the controls.
 
-When you see **Ready to listen**, click **Open YouTube** or reload an existing YouTube tab. Play an English video. You can close the Mac app.
+When you see **Ready to listen**, click **Open YouTube** or reload an existing YouTube tab. You can close the Mac app.
+
+To watch an English YouTube video in Turkish, leave **Dub language** set to **Turkish** and press Play. You can switch between Turkish and the original audio at any time by clicking **TR** on the video.
 
 Already using version 1.0? [Update the existing extension](USER_GUIDE.md#update-dublaj) to keep your voice preference.
 
-## Languages
+## Supported languages and voices
 
 Choose **Dub language** in the Chrome extension to switch languages during a video. The Mac app lets you pick and preview a different voice for each language. If a language needs a download, Dublaj opens the setup screen.
 
@@ -31,15 +35,29 @@ The catalog includes up to 25 choices across 24 languages. The list on your Mac 
 
 Arabic, Chinese (Simplified and Traditional), Danish, Dutch, Finnish, French, German, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Norwegian Bokmål, Polish, Portuguese, Russian, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese.
 
-## How it works
+## Frequently asked questions
 
-- Dublaj first looks for a caption track in the selected language. If one is available, it reads the captions directly.
-- Otherwise it groups English captions into phrases, translates them and fits the speech to the video timeline. Seeking, pausing and playback speed changes update the voice track.
-- When captions are unavailable, Dublaj can recognize English speech from the video. This mode runs several seconds behind and may miss the last words of a clip.
+### Can I use Dublaj when YouTube auto dubbing is unavailable?
 
-Translation, speech recognition and voice generation run locally. YouTube streaming and Apple language downloads need an internet connection. Dublaj has no paid API, account requirement or separate translation server. It requests no microphone or screen recording access.
+Yes. Dublaj generates the voice on your Mac as you watch. For example, you can follow a coding tutorial in Turkish even if the creator only published an English audio track. The original video stays unchanged.
 
-Dublaj replaces the entire original soundtrack, including music and effects. It uses the Apple voice you choose. Speech recognition, captions and automatic translations can make mistakes, particularly with names and overlapping dialogue. See the [user guide](USER_GUIDE.md) for playback controls, privacy details and troubleshooting.
+### How does Dublaj translate YouTube subtitles?
+
+If the video already has subtitles in your language, Dublaj reads them aloud. Otherwise, it groups English captions into phrases, translates them and times the speech to the video. The voice follows along when you change speed, skip ahead or rewind. Turn on **Show translated captions** to read along.
+
+### Can I translate a YouTube video without captions?
+
+Yes. Install **English speech recognition** in the Mac app’s **Setup guide**. When captions are missing, Dublaj recognizes speech from the video and translates it on your Mac. This mode runs a few seconds behind and may cut off the last words of a clip.
+
+### Can I turn off automatic dubbing?
+
+Turn off **Dub automatically** in the Chrome extension to start dubbing only on videos you choose. While dubbing is active, the Apple voice replaces the entire soundtrack, including music and effects. The [playback controls](USER_GUIDE.md#playback-controls) let you switch back at any time.
+
+## Privacy and limitations
+
+Dublaj processes captions and audio locally. It requires no account, microphone access or screen recording permission. You still need an internet connection to stream YouTube and download Apple language packs.
+
+Speech recognition, captions and automatic translations can make mistakes, particularly with names and overlapping dialogue. See the [troubleshooting guide](USER_GUIDE.md#troubleshooting) if the voice is delayed or a language is missing.
 
 ## License
 
