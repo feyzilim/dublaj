@@ -19,7 +19,7 @@ On the first build, [Mac/build-voice.sh](Mac/build-voice.sh) downloads the [EMA 
 
 Mac 1.2.0 works with Chrome extension 1.1.1. Setup receipts follow the extension version so that a Mac-only update preserves an existing connection. Test both the packaged host and its installed copy after changing the model layout.
 
-Opening the app installs or updates the local helper and unpacked extension in `~/Library/Application Support/Dublaj`. To test a new build manually, quit any previous copy, open the new app, reload the extension at `chrome://extensions` and refresh the YouTube tab.
+Opening the app installs or updates the local helper, the EMA model and the unpacked extension in `~/Library/Application Support/Dublaj`. To test a new build manually, quit any previous copy and open the new app. If the Chrome files changed, reload the extension at `chrome://extensions` and refresh the YouTube tab.
 
 ## Project map
 
@@ -63,6 +63,14 @@ python3 Tests/browser.py
 - `worker.test.cjs` covers native messaging after idle shutdown and interrupted audio transfers. It checks that an interrupted settings change is never replayed.
 
 The browser test looks in the Playwright cache. If you installed Chrome for Testing elsewhere, set `CHROME_FOR_TESTING` to the full path of its executable.
+
+## Check a Mac release
+
+1. Verify the bundle version against `Dubbing.version` and the Chrome manifest against `Dubbing.extensionVersion`. Run the tests above.
+2. Package the built **Dublaj.app**, [START-HERE.txt](START-HERE.txt), [USER_GUIDE.md](USER_GUIDE.md) and [LICENSE](LICENSE) in the Mac ZIP. Include the third-party licenses in the app. Keep developer dependencies, local preferences and recordings out of the ZIP.
+3. Unpack it into an empty folder and run `codesign --verify --deep --strict Dublaj.app`. A valid local signature does not establish Apple notarization. State the signing status in the release notes and the user guide.
+4. In an isolated setup, select Turkish and **EMA Lightning · Local AI**. Verify the extension handshake, quit the Mac app and check that Chrome still receives Turkish audio. Try a macOS voice as well.
+5. Publish the ZIP and its SHA-256 digest together. Check the download link without authentication and compare the downloaded ZIP to the tested copy.
 
 ## Propose a change
 

@@ -4,32 +4,32 @@
 
 Dublaj pairs a YouTube dubbing extension for Chrome with a Mac app. Listen to English tutorials, lectures and interviews in up to 24 languages, including Turkish and Spanish.
 
-Choose a macOS voice or try the local Turkish AI voice in the 1.2.0 preview. The voice pauses when you pause YouTube. Translation and speech run on your Mac, with no subscription or API key.
+Choose the built-in **EMA Lightning** AI voice for Turkish or use a macOS voice. The voice pauses when you pause YouTube. Translation and speech run on your Mac, with no subscription or API key.
 
 **Apple Silicon · macOS 26.4 or later · Google Chrome**
 
-[**Download Dublaj 1.1.1 for Mac**](https://github.com/feyzilim/dublaj/releases/download/v1.1.1/Dublaj-1.1.1-macOS-arm64.zip) · [User guide](USER_GUIDE.md) · [Build and test](CONTRIBUTING.md) · [Release notes](https://github.com/feyzilim/dublaj/releases)
+[**Download Dublaj 1.2.0 for Mac**](https://github.com/feyzilim/dublaj/releases/download/v1.2.0/Dublaj-1.2.0-macOS-arm64.zip) · [User guide](USER_GUIDE.md) · [Build and test](CONTRIBUTING.md) · [Release notes](https://github.com/feyzilim/dublaj/releases/tag/v1.2.0)
+
+The ZIP includes the Mac app, the Turkish AI model, the Chrome extension and a [quick start guide](START-HERE.txt). No Terminal, Python, Xcode or separate model download is required. The app is locally signed and has no Apple notarization. [Read the first-launch instructions](USER_GUIDE.md#first-launch-on-macos) if macOS blocks it. Chrome requires Developer mode for this unpacked extension.
 
 > **Personal use only.** Commercial and organizational use is prohibited. Read the [Dublaj Personal Use License](LICENSE) before installing.
 
 ## How to translate YouTube videos in Chrome
 
-The download includes the Mac app and Chrome extension. You can install both without Terminal or Xcode.
-
-1. **Open the app.** Unzip the download, move **Dublaj** to Applications and open it. The app has a local signature and has not been notarized by Apple. If macOS blocks it, review [Apple’s guidance](https://support.apple.com/en-us/102445) and verify the source before continuing.
-2. **Choose a language and voice.** Click **Listen** to preview the voice, then **Continue**. The default output language is Turkish. Use the globe button to switch the setup screen between English and Turkish.
-3. **Prepare your Mac.** Follow the prompts for any missing language packs. English speech recognition is optional and helps with videos that have no usable captions.
-4. **Connect Chrome.** Click **Open Chrome**, turn on **Developer mode** and click **Load unpacked**. In Dublaj, click **Show in Finder**. Drag the selected **Chrome** folder into the file picker and click **Select**. The [illustrated Chrome instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) show where to find the controls.
+1. **Open the app.** Unzip the download, move **Dublaj** to Applications and open it. You can switch the setup guide between English and Turkish with the globe button.
+2. **Pick a voice.** For Turkish AI dubbing, select **Turkish** and choose **EMA Lightning · Local AI** under **Voice**. **Automatic** uses a macOS voice. Click **Listen** to compare them, then **Continue**.
+3. **Prepare your Mac.** Download any missing Apple translation packs when prompted. English speech recognition is optional for videos without usable captions.
+4. **Connect Chrome.** Click **Open Chrome**, turn on **Developer mode** at `chrome://extensions` and click **Load unpacked**. In Dublaj, click **Show in Finder**. Drag the highlighted **Chrome** folder into the file picker and click **Select**. Repeat once per Chrome profile. See [Chrome’s illustrated instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked).
 
 When you see **Ready to listen**, click **Open YouTube** or reload an existing YouTube tab. You can close the Mac app.
 
 To watch an English YouTube video in Turkish, leave **Dub language** set to **Turkish** and press Play. You can switch between Turkish and the original audio at any time by clicking **TR** on the video.
 
-Already using Dublaj? [Update the Mac app](USER_GUIDE.md#update-dublaj) to keep your voice preference.
+**Updating from 1.1.1?** [Replace the Mac app and open it once](USER_GUIDE.md#update-dublaj). Keep the existing Chrome extension. To switch to the AI voice, select **Turkish → EMA Lightning · Local AI → Save**.
 
 ## Supported languages and voices
 
-In the **1.2.0 Mac preview**, set **Dub language** to **Turkish**, choose **EMA Lightning · Local AI**, click **Listen** and then **Save**. This option is included in the preview app and works with the existing 1.1.1 extension. The public 1.1.1 Mac download above offers Apple voices only.
+**EMA Lightning** provides one Turkish narrator for translated subtitles and speech recognized from video audio. The Chrome popup shows **Mac connected · EMA Lightning** when it is ready. If the model cannot load, Dublaj tries an available Turkish system voice. All other languages use macOS voices.
 
 Choose **Dub language** in the Chrome extension to switch languages during a video. The Mac app lets you pick and preview a different voice for each language. If a language needs a download, Dublaj opens the setup screen.
 

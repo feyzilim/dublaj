@@ -1,0 +1,51 @@
+DUBLAJ 1.2.0 FOR MAC
+Listen to English YouTube videos in your language
+
+You need Google Chrome and an Apple Silicon Mac running macOS 26.4 or
+later. Check Apple menu > About This Mac. The Turkish AI voice, local
+helper and Chrome extension are included. No extra software or API key
+is required to use the voice.
+
+UPDATING FROM 1.1.1?
+Quit Dublaj, replace the app in Applications and open it once. Keep the
+existing Chrome extension. Choose Turkish, select EMA Lightning under
+Voice, then click Save. You can go straight to step 4.
+
+FIRST INSTALL
+
+1. Move Dublaj to Applications and open it.
+   The app is locally signed. Apple has not notarized it. If macOS cannot
+   verify the developer, check the official download and read Apple's
+   guidance before deciding whether to proceed. Stop if macOS reports
+   malware or damage. Keep your Mac's security protections enabled.
+
+   https://github.com/feyzilim/dublaj/releases/tag/v1.2.0
+   https://support.apple.com/en-us/102445
+
+2. Pick your language and voice.
+   For Turkish AI dubbing, choose Turkish and then EMA Lightning in the
+   Voice menu. Automatic uses a macOS voice. Click Listen, then Continue.
+   Download the Apple translation packs if prompted. English speech
+   recognition is optional and helps with videos without captions.
+   Once translation is ready, click Continue.
+
+3. Connect Chrome once for each profile.
+   Open chrome://extensions in Chrome and turn on Developer mode.
+   Click Load unpacked. In Dublaj, click Show in Finder. Drag the
+   highlighted Chrome folder into the file picker and click Select.
+
+   You can also click Copy folder path in Dublaj. In the file picker,
+   press Shift-Command-G, paste with Command-V, and press Return.
+
+4. Play an English YouTube video.
+   Refresh any tabs that were open before setup. Click Dublaj in the
+   Chrome extensions menu to check the active voice. If automatic dubbing
+   is off, click Start dubbing. Pause the video to pause the voice.
+   Click the language badge on the video to hear the original audio.
+   You can quit the Mac app after setup.
+
+HELP AND TROUBLESHOOTING
+https://github.com/feyzilim/dublaj/blob/v1.2.0/USER_GUIDE.md
+
+Personal, noncommercial use only. See LICENSE for the terms.
+The third-party notices are in Dublaj.app/Contents/Resources/EMA/Licenses.
