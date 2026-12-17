@@ -39,7 +39,7 @@
     await sleep(110);
     check(a.route.gain.gain.value===0,'Original leaked during cold seek');
     await until(()=>a.slot===2 && a.state==='on' && !dub.paused && dub.readyState>=2 && !dub.seeking,'Forward seek');
-    check(Math.abs(dub.currentTime-(v.currentTime-10)*Math.max(.96,dub.duration/4.955))<.32,
+    check(Math.abs(dub.currentTime-(v.currentTime-10)*Math.max(1,dub.duration/4.915))<.18,
           'Audio drift · '+[v.currentTime,dub.currentTime,dub.duration].join(' / '));
     const speed=dub.playbackRate;
     v.playbackRate=1.5; await sleep(100);
@@ -82,12 +82,46 @@
     await changeVoice('local.ema-lightning.tr');
     check(state().voice==='EMA Lightning' && await rate(state().cache.get(0))===48000,'EMA switch failed');
     await report('EMA → macOS → EMA on the same paused video OK');
+    v.currentTime=0;
+    next('testRhythm');
+    await until(()=>state()?.id==='testRhythm' && state()?.mode==='cues' && state()?.cache.has(1) && !v.seeking,
+      'Prepare crowded captions',12000);
+    const rhythm=state(), marks=[],drifts=[],started=new Set(),finished=new Set();
+    check(rhythm.cache.get(0).seconds<2.64,'EMA did not use the subtitle duration');
+    rhythm.player.addEventListener('ended',()=>finished.add(rhythm.slot));
+    await v.play();
+    const deadline=performance.now()+22000;
+    const speeds=[1,.75,1.5,2,1,1.25];
+    while(v.currentTime<16.9 && performance.now()<deadline) {
+      const i=rhythm.slot, a=rhythm.player;
+      if (i>=0 && !a.paused && !a.seeking && a.readyState>=2 && a.currentTime>0 && rhythm.hasSignal()) {
+        const w=rhythm.windows[i], elapsed=v.currentTime-w.start;
+        const scale=Math.max(1,a.duration/(w.end-w.start-.085));
+        drifts.push(Math.abs(elapsed-a.currentTime/scale));
+        if (!started.has(i)) {
+          started.add(i);
+          marks.push([i,Math.round(elapsed*1000),+a.duration.toFixed(2),+(a.playbackRate/v.playbackRate).toFixed(3)]);
+          v.playbackRate=speeds[i];
+        }
+      }
+      await sleep(16);
+    }
+    await report('Clock · [cue, first signal ms, WAV seconds, relative speed] '+JSON.stringify(marks));
+    drifts.sort((a,b)=>a-b);
+    const p95=drifts[Math.floor(.95*drifts.length)];
+    await report('Clock · '+drifts.length+' samples, p95 '+Math.round(1000*p95)+' ms, max '+Math.round(1000*drifts.at(-1))+' ms, completed '+[...finished]);
+    check(started.size===6 && finished.size===6 && drifts.length>150 && p95<.12 && drifts.at(-1)<.22,'Continuous multi-speed alignment or clipped speech');
+    check(rhythm.windows[0].end>2.2 && rhythm.windows[0].end<=2.481 && rhythm.windows[1].end===5,'Phrase timing did not settle');
+    check(rhythm.windows[2].end>rhythm.cues[2].end && rhythm.windows[2].end<8.6,'Unused caption gap');
+    v.pause(); v.playbackRate=1;
     testApi.setVideo(false);
     await sleep(140);
     check(dub.paused && a.route.gain.gain.value===1,'Original audio restore');
     // YouTube can return a track containing only the introduction. Start
     // manually in the uncaptioned part, with the desktop app closed.
+    const beforeManual=state();
     await chrome.storage.local.set({automatic:false});
+    await until(()=>state()!==beforeManual && state()?.state==='off','Manual setting applied');
     next('testPartial');
     v.currentTime=8;
     await until(()=>state()?.id==='testPartial' && state().state==='off' && !v.seeking,'Manual setup');
@@ -136,8 +170,13 @@
     const b=state();
     check(b.voice==='EMA Lightning' && await rate(b.liveClip)===48000,'Speech recognition did not use EMA');
     check(b.node instanceof AudioWorkletNode,'AudioWorklet was not loaded');
-    await report('ASR · '+b.liveClip.text);
+    await report('ASR · first sound at '+v.currentTime.toFixed(2)+' s · '+b.liveClip.text);
+    check(b.liveClip.end>0 && b.liveClip.end<4.5 && b.liveClip.duration>0,'Live timestamp missing');
     check(b.route.gain.gain.value===0,'ASR original not silenced');
+    const pace=b.player.playbackRate;
+    v.playbackRate=1.5;await sleep(100);
+    check(Math.abs(b.player.playbackRate-1.5*pace)<.01,'Live speed change');
+    v.playbackRate=1;
     v.pause();await sleep(130);
     check(b.player.paused,'ASR pause');
     v.currentTime=15;await sleep(200);

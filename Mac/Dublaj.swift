@@ -127,7 +127,7 @@ struct MainView: View {
             connected=FileManager.default.fileExists(atPath:Dubbing.pulse.path)
             if ready && installed {
                 if connected && FileManager.default.fileExists(atPath:Dubbing.completed.path) {page=4}
-                else if FileManager.default.fileExists(atPath:Dubbing.root.appendingPathComponent("setup-complete-1.1.0").path) {
+                else if ["1.1.1","1.1.0"].contains(where:{FileManager.default.fileExists(atPath:Dubbing.root.appendingPathComponent("setup-complete-"+$0).path)}) {
                     // A patch update only needs Chrome to load the new extension.
                     page=connected ? 3 : 2
                 }
@@ -382,7 +382,7 @@ struct MainView: View {
         }
     }
     private var chromeScreen:some View {
-        let old=connected || ["connected","connected-1.1.0"].contains {FileManager.default.fileExists(atPath:Dubbing.root.appendingPathComponent($0).path)}
+        let old=connected || ["connected","connected-1.1.0","connected-1.1.1"].contains {FileManager.default.fileExists(atPath:Dubbing.root.appendingPathComponent($0).path)}
         return VStack(alignment:.leading,spacing:14) {
             title(t("Chrome’u bağlayın","Connect Chrome"),old ?
                 t("Dublaj zaten yüklüyse uzantı kartındaki ↻ düğmesine basın.","Already installed? Click ↻ on the Dublaj extension card.") :

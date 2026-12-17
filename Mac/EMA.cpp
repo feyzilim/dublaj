@@ -44,7 +44,7 @@ struct Model {
     Ort::Value tensor(std::vector<T>& data, std::initializer_list<int64_t> shape) {
         return Ort::Value::CreateTensor<T>(cpu, data.data(), data.size(), shape.begin(), shape.size());
     }
-    size_t speak(const int64_t *letters, int64_t length, float *out, size_t capacity) {
+    size_t speak(const int64_t *letters, int64_t length, double seconds, float *out, size_t capacity) {
         std::vector<int64_t> ids(letters, letters + length);
         auto tokens = tensor(ids, {1, length});
         const char *textIn[] = {"ids"}, *textOut[] = {"h", "dur"};
@@ -57,8 +57,10 @@ struct Model {
         std::vector<int64_t> cw, fw;
         std::vector<float> cg, fg;
         constexpr int64_t hop = 1920, dim = 64;
-        int64_t word = 0;
-        for (int64_t start = 0, end = 0; start < length; start = end, ++word) {
+        struct Word { int64_t start, end, frames; double duration; };
+        std::vector<Word> words;
+        int64_t natural = 0;
+        for (int64_t start = 0, end = 0; start < length; start = end) {
             do { ++end; } while (end < length && ids[end-1] != 2);
             double total = 0;
             for (auto i = start; i < end; ++i) {
@@ -66,6 +68,27 @@ struct Model {
                 total += std::max(dur[i], .0001f);
             }
             const auto frames = std::clamp<int64_t>(std::lround(total), 1, 250);
+            words.push_back({start, end, frames, total});
+            natural += frames;
+        }
+        // Preserve the model's natural rhythm whenever it fits. In a crowded
+        // cue, shorten the longer words at synthesis time by at most ~10%
+        // overall. Protect two frames per word and carry fractional changes
+        // between words. Never delete a token or truncate the waveform.
+        const auto target = seconds > 0 && seconds < 20
+            ? std::clamp<int64_t>(std::lround(seconds * 25), (natural * 9 + 9) / 10, natural)
+            : natural;
+        int64_t flexible = 0, consumed = 0, saved = 0;
+        for (const auto& w : words) flexible += std::max<int64_t>(0, w.frames - 2);
+        const auto shorten = std::min(natural - target, flexible);
+        int64_t word = 0;
+        for (const auto& w : words) {
+            const auto start = w.start, end = w.end;
+            const auto total = w.duration;
+            consumed += std::max<int64_t>(0, w.frames - 2);
+            const auto cumulative = flexible ? (consumed * shorten + flexible / 2) / flexible : 0;
+            const auto frames = w.frames - (cumulative - saved);
+            saved = cumulative;
             if ((fw.size() + frames) * hop > capacity) return 0;
             double cursor = 0;
             for (auto i = start; i < end; ++i) {
@@ -78,6 +101,7 @@ struct Model {
                 fw.push_back(word);
                 fg.push_back(start + (end - start) * (double(frame) / frames));
             }
+            ++word;
         }
         const int64_t n = fw.size();
         std::vector<float> noise(4 * n * dim);
@@ -112,9 +136,9 @@ void *DublajEMACreate(const char *library, const char *models) {
     return nullptr;
 }
 void DublajEMAFree(void *engine) { delete static_cast<Model *>(engine); }
-size_t DublajEMASpeak(void *engine, const int64_t *letters, size_t length,
+size_t DublajEMASpeak(void *engine, const int64_t *letters, size_t length, double seconds,
                       float *output, size_t capacity) {
     if (!engine || !letters || !length || length > 180 || !output) return 0;
-    try { return static_cast<Model *>(engine)->speak(letters, length, output, capacity); }
+    try { return static_cast<Model *>(engine)->speak(letters, length, seconds, output, capacity); }
     catch (...) { return 0; }
 }

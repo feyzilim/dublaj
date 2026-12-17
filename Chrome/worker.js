@@ -77,6 +77,8 @@ chrome.runtime.onMessage.addListener((m, sender, send) => {
   } else if (q.op==='choose' && popup && validTarget(m.target)) {
     q.target=m.target;
   } else if (!['profile','status'].includes(q.op) && !(popup && q.op==='catalog')) return;
+  if ((q.op==='render' || q.op==='listen') && Number.isFinite(m.seconds) &&
+      m.seconds>=.25 && m.seconds<=20) q.seconds=m.seconds;
   native(q,response=>{
     if (q.op==='choose' && response.ok && !response.setup) {
       chrome.storage.local.set({dubbing:{target:response.target,selection:response.selection,changed:Date.now()}});

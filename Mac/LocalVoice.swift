@@ -140,7 +140,10 @@ private final class TurkishText {
             var phrase = String(tail[..<end]).trimmingCharacters(in:.whitespaces)
             tail = tail[end...]
             guard phrase.contains(where:\.isLetter) else {continue}
-            if let ending=phrase.last, !".!?".contains(ending) {phrase += "."}
+            if let ending=phrase.last, ",;:".contains(ending) {
+                phrase.removeLast()
+                phrase += tail.isEmpty ? "." : ","
+            } else if let ending=phrase.last, !".!?".contains(ending) {phrase += "."}
             result.append(phrase.compactMap{alphabet[$0]})
         }
         guard !result.isEmpty, result.count<=32 else {throw VoiceError.text}
@@ -160,14 +163,18 @@ private final class EMAModel {
     }
     deinit {DublajEMAFree(handle)}
 
-    func speak(_ text:String) throws -> Data {
+    func speak(_ text:String, seconds:Double) throws -> Data {
         let rate=48_000
         let chunks=try frontend.chunks(text)
+        let gap=rate/8
+        let available=max(0,seconds-Double(chunks.count-1)*Double(gap)/Double(rate))
+        let total=chunks.reduce(0) { $0+$1.count }
         var pcm=[Int16]()
         var buffer=[Float](repeating:0,count:rate*20)
         for ids in chunks {
             let capacity=buffer.count
-            let count=DublajEMASpeak(handle,ids,ids.count,&buffer,capacity)
+            let budget=available*Double(ids.count)/Double(total)
+            let count=DublajEMASpeak(handle,ids,ids.count,budget,&buffer,capacity)
             guard count>0, count<=capacity, pcm.count+count<=rate*150 else {throw VoiceError.audio}
             let samples=buffer.prefix(count)
             var power:Double=0, peak:Float=0
@@ -180,7 +187,7 @@ private final class EMAModel {
             guard rms>0.001 && peak>0.01 else {throw VoiceError.audio}
             // Preserve the dynamics within each phrase and leave headroom.
             let gain=min(2.5,0.90/peak,Float(0.097/rms))
-            if !pcm.isEmpty {pcm.append(contentsOf:repeatElement(0,count:rate/8))}
+            if !pcm.isEmpty {pcm.append(contentsOf:repeatElement(0,count:gap))}
             for (i,value) in samples.enumerated() {
                 let fade=min(1,Float(min(i,count-1-i))/144)
                 pcm.append(Int16((value*gain*fade*32767).rounded()))
@@ -208,8 +215,8 @@ actor LocalVoice {
         do {model=try EMAModel();return true}
         catch {unavailable=true;return false}
     }
-    func speak(_ text:String) throws -> Data {
+    func speak(_ text:String, seconds:Double=0) throws -> Data {
         guard prepare(), let model else {throw VoiceError.engine}
-        return try model.speak(text)
+        return try model.speak(text,seconds:seconds)
     }
 }

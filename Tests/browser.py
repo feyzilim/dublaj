@@ -45,7 +45,16 @@ class Handler(BaseHTTPRequestHandler):
             typ='application/json'
             lines=['Esta es una frase en español.']*len(captions) if 'lang=es-ES' in self.path else captions
             if 'v=testPartial' in self.path: lines=lines[:1]
-            data=json.dumps(dict(events=[dict(tStartMs=i*5000,dDurationMs=4900,segs=[{'utf8':line}]) for i,line in enumerate(lines)])).encode()
+            rows=[(i*5000,4900,line) for i,line in enumerate(lines)]
+            if 'v=testRhythm' in self.path:
+                rows=[
+                    (0,2200,'Today, we are going to learn how sound travels through water.'),
+                    (2200,2800,'Listen carefully.'),
+                    (5000,1700,'Do not turn off your computer until the installation is complete.'),
+                    (8600,2100,'The meeting starts at three, not at five.'),
+                    (10700,3100,'I have two questions about your project.'),
+                    (13800,3400,'Thank you for watching this video.')]
+            data=json.dumps(dict(events=[dict(tStartMs=start,dDurationMs=duration,segs=[{'utf8':line}]) for start,duration,line in rows])).encode()
         else: self.send_error(404);return
         if self.headers.get('Range','').startswith('bytes=') and path=='/sample.webm':
             i=int(self.headers['Range'][6:].split('-')[0])

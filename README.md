@@ -8,7 +8,7 @@ Choose the built-in **EMA Lightning** AI voice for Turkish or use a macOS voice.
 
 **Apple Silicon · macOS 26.4 or later · Google Chrome**
 
-[**Download Dublaj 1.2.0 for Mac**](https://github.com/feyzilim/dublaj/releases/download/v1.2.0/Dublaj-1.2.0-macOS-arm64.zip) · [User guide](USER_GUIDE.md) · [Build and test](CONTRIBUTING.md) · [Release notes](https://github.com/feyzilim/dublaj/releases/tag/v1.2.0)
+[**Download Dublaj 1.3.0 for Mac**](https://github.com/feyzilim/dublaj/releases/download/v1.3.0/Dublaj-1.3.0-macOS-arm64.zip) · [User guide](USER_GUIDE.md) · [Build and test](CONTRIBUTING.md) · [Release notes](https://github.com/feyzilim/dublaj/releases/tag/v1.3.0)
 
 The ZIP includes the Mac app, the Turkish AI model, the Chrome extension and a [quick start guide](START-HERE.txt). No Terminal, Python, Xcode or separate model download is required. The app is locally signed and has no Apple notarization. [Read the first-launch instructions](USER_GUIDE.md#first-launch-on-macos) if macOS blocks it. Chrome requires Developer mode for this unpacked extension.
 
@@ -25,7 +25,11 @@ When you see **Ready to listen**, click **Open YouTube** or reload an existing Y
 
 To watch an English YouTube video in Turkish, leave **Dub language** set to **Turkish** and press Play. You can switch between Turkish and the original audio at any time by clicking **TR** on the video.
 
-**Updating from 1.1.1?** [Replace the Mac app and open it once](USER_GUIDE.md#update-dublaj). Keep the existing Chrome extension. To switch to the AI voice, select **Turkish → EMA Lightning · Local AI → Save**.
+**Upgrading from 1.2.0 or earlier?** Replace the app, open it once, then [reload Dublaj in each Chrome profile](USER_GUIDE.md#update-dublaj). Both the app and extension should show **1.3.0**. Refresh any open YouTube tabs.
+
+## What changed in 1.3.0
+
+Long Turkish translations can sound rushed in a short subtitle. EMA Lightning now adjusts word timing as it speaks. The player uses nearby pauses to fit longer sentences and corrects small delays gradually. On videos without subtitles, Dublaj listens for shorter pauses to start translating sooner. Live translation still runs a few seconds behind.
 
 ## Supported languages and voices
 

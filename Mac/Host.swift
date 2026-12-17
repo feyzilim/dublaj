@@ -166,6 +166,7 @@ private struct Request: Decodable {
     let voice: String?
     let target: String?
     let version: String?
+    let seconds: Double?
 }
 
 @main struct Host {
@@ -268,7 +269,8 @@ private struct Request: Decodable {
                 let audio:Data, label:String
                 // Both captioned speech and live recognition use the same engine.
                 // Never mix two voices within a cue or return an empty success.
-                if useEMA, let local=try? await LocalVoice.shared.speak(text) {
+                let window=q.seconds.flatMap { (0.25...20).contains($0) ? $0 : nil } ?? 0
+                if useEMA, let local=try? await LocalVoice.shared.speak(text,seconds:window) {
                     audio=local
                     label=LocalVoice.name
                 } else {

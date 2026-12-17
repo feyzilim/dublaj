@@ -88,9 +88,8 @@ struct LanguageOption: Identifiable {
 }
 
 enum Dubbing {
-    static let version = "1.2.0"
-    // A Mac-only update keeps the existing Chrome installation and setup receipt.
-    static let extensionVersion = "1.1.1"
+    static let version = "1.3.0"
+    static let extensionVersion = "1.3.0"
     static let origin = "chrome-extension://okanldlpaipgoeekhkfllfmdcbiojjhl/"
     static let host = "local.dublaj.mac"
     static let source = Locale.Language(identifier: "en-US")

@@ -10,14 +10,14 @@ Dublaj plays English YouTube videos in your chosen language in Google Chrome. Se
 
 1. Open **Apple menu → About This Mac**. Check that your Mac has an Apple Silicon chip and runs macOS 26.4 or later.
 2. Install [Google Chrome](https://www.google.com/chrome/) if needed.
-3. Download [Dublaj 1.2.0 for Apple Silicon](https://github.com/feyzilim/dublaj/releases/download/v1.2.0/Dublaj-1.2.0-macOS-arm64.zip). On the release page, choose **Dublaj-1.2.0-macOS-arm64.zip**. The source archives are for developers.
+3. Download [Dublaj 1.3.0 for Apple Silicon](https://github.com/feyzilim/dublaj/releases/download/v1.3.0/Dublaj-1.3.0-macOS-arm64.zip). On the release page, choose **Dublaj-1.3.0-macOS-arm64.zip**. The source archives are for developers.
 4. Open the ZIP file, then drag **Dublaj** into **Applications**. Open the app from Applications. The ZIP includes **START-HERE.txt**, the Chrome extension and the complete Turkish voice engine. You can set up Dublaj without Terminal, Xcode, Python, an account or an API key.
 
 #### First launch on macOS
 
 Dublaj is locally signed. Apple has not notarized it, so macOS may block the first launch.
 
-- **If macOS cannot verify the developer**, check that you downloaded the file from the [official release](https://github.com/feyzilim/dublaj/releases/tag/v1.2.0). Review [Apple’s instructions](https://support.apple.com/en-us/102445). Only if you trust the download and are sure it is intact, look for **Dublaj** under **System Settings → Privacy & Security** after attempting to open it. If **Open Anyway** is available for Dublaj, it lets you review a one-time exception for this app.
+- **If macOS cannot verify the developer**, check that you downloaded the file from the [official release](https://github.com/feyzilim/dublaj/releases/tag/v1.3.0). Review [Apple’s instructions](https://support.apple.com/en-us/102445). Only if you trust the download and are sure it is intact, look for **Dublaj** under **System Settings → Privacy & Security** after attempting to open it. If **Open Anyway** is available for Dublaj, it lets you review a one-time exception for this app.
 - **If macOS reports damage, malware or a security threat**, stop. Do not override that warning. Keep system protections enabled. On a managed device, ask the administrator whether this installation is permitted.
 
 ### 2. Choose what you want to hear
@@ -86,6 +86,8 @@ You can quit the Mac app after setup. Chrome starts a separate local helper when
 
 For captioned videos, the extension prefers a supplied translation in your language. Otherwise your Mac translates English captions, including automatically generated ones. Speech follows the video’s position and playback speed. The original audio may play briefly while the first line loads.
 
+EMA Lightning adjusts the length of longer words when a sentence has little time. Dublaj uses nearby pauses and can delay the next line by up to 0.28 seconds when it has time to spare. Small timing errors are corrected gradually. Very dense translations can still sound faster. For the most natural pace, start at normal YouTube speed. Timing follows the caption track, so inaccurate captions can still put speech out of sync with the picture.
+
 For videos without usable captions, including long gaps in a partial caption track, Dublaj can recognize English speech from the video. You hear the original while it prepares the first line. Recognition runs a few seconds behind. Seeking clears the old queue and resumes captions where available. At the end of a video, the last words may be cut off. Very short clips, live streams, noisy recordings and overlapping speakers are more difficult.
 
 Dublaj replaces the full soundtrack. Music and effects are muted along with the original speech. The selected narrator has its own voice and does not imitate the speaker. Check important names, numbers and technical terms against the source.
@@ -94,7 +96,7 @@ Dublaj replaces the full soundtrack. Music and effects are muted along with the 
 
 | Symptom | What to try |
 | --- | --- |
-| The download contains code or a folder called Mac | Download **Dublaj-1.2.0-macOS-arm64.zip** from the [release page](https://github.com/feyzilim/dublaj/releases/tag/v1.2.0). |
+| The download contains code or a folder called Mac | Download **Dublaj-1.3.0-macOS-arm64.zip** from the [release page](https://github.com/feyzilim/dublaj/releases/tag/v1.3.0). |
 | Chrome says the manifest is missing | Use **Show in Finder** in the Mac app. Choose the highlighted **Chrome** folder containing `manifest.json` in Chrome’s **Load unpacked** dialog. |
 | The voice still sounds like the old narrator | In the Mac app, select **Turkish → EMA Lightning · Local AI → Save**. Reopen the extension popup. If it still lists a macOS voice, follow [Update Dublaj](#update-dublaj). |
 | No language badge | Open the video directly on YouTube in Chrome and reload it. Embedded videos on other websites are outside the extension’s scope. |
@@ -114,9 +116,15 @@ The extension runs only on `www.youtube.com` and `m.youtube.com`. It communicate
 
 ## Update Dublaj
 
-Quit the old Mac app. Replace it with the new app in the same Applications folder, then open it. Follow the guide and keep or change your existing voice. Mac version 1.2.0 uses Chrome extension 1.1.1 unchanged. If you already have this extension, you can keep it installed. If an older helper is still active, pause the video, turn dubbing off, wait about 45 seconds, then start dubbing again.
+Quit the old Mac app, replace it in the same Applications folder and open it. Keep your existing language and voice or choose a new one.
 
-For older extension versions, click the circular **Reload** arrow on the existing Dublaj card at `chrome://extensions`. Reload your YouTube tabs. You only need **Load unpacked** if the card is missing.
+**Upgrading from 1.2.0 or earlier**
+
+1. Open `chrome://extensions` in each Chrome profile where you use Dublaj.
+2. On the Dublaj card, click the circular **Reload** arrow. Check that the version reads **1.3.0** and that the switch is on. Use **Load unpacked** only if the card is missing.
+3. Refresh open YouTube tabs. Play a captioned video, then pause it. The new voice should stop immediately.
+
+If you still see **1.1.1** on the card, check that you opened the new copy from Applications, then reload the card again.
 
 ## Remove Dublaj
 

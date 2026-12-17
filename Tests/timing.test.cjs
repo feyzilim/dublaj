@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const {timeline,clock,indexAt,clean} = require('../Chrome/timing.js');
+const {timeline,clock,indexAt,clean,budget,windowFor,correction,liveRate,phraseReady} = require('../Chrome/timing.js');
 const row = (start,dur,text)=>({start,dur,segs:[[0,text]]});
 test('Noise, tags, whitespace and speaker markers',()=>{
   assert.equal(clean(' >> <i>Hello</i>  [Music] (applause) world! ♪'),'Hello world!');
@@ -36,7 +36,73 @@ test('Seeking keeps the spoken position independent of playback speed',()=>{
   assert.equal(a.offset,b.offset);
   assert.equal(a.offset,2*a.rate);
   assert.equal(clock(cue,4,2,1).offset,0);
-  assert.equal(clock(cue,4,2,1).rate,.96);
+  assert.equal(clock(cue,4,2,1).rate,1);
+});
+test('A negation and its verb survive a long rolling break',()=>{
+  const rows=[row(0,5.5,'While this update is still in progress, do not'),
+              row(5.5,2.3,'turn off your computer.'),row(7.8,2.1,'Please wait.')];
+  assert.deepEqual(timeline(rows).map(c=>c.text),[
+    'While this update is still in progress, do not turn off your computer.', 'Please wait.']);
+  const words=[{start:0,dur:9,segs:[[0,'Today'],[.45,' matters'],[3.7,' even'],[4.1,' more.']]}];
+  assert.deepEqual(timeline(words,true).map(c=>c.text),['Today matters','even more.']);
+});
+test('Use available silence before speeding up or shifting a later cue',()=>{
+  const cues=[{start:0,end:2.2},{start:3.5,end:6}];
+  assert.ok(budget(cues,0)>2.64);
+  const first=windowFor(cues,0,2.64,2.2);
+  assert.ok(first.end>2.64 && first.end<3.5);
+  assert.equal(clock(first,1,2.64,1).rate,1);
+  assert.equal(windowFor(cues,1,1,0,first.end,6).start,3.5);
+  assert.equal(windowFor(cues,1,4,0,first.end,6).end,6);
+  assert.equal(cues[0].end,2.2);
+});
+test('Adjacent speech borrows a bounded amount and repays it immediately',()=>{
+  const cues=[{start:0,end:2.2},{start:2.2,end:5.5},{start:5.5,end:9}];
+  const a=windowFor(cues,0,2.4,2.1);
+  const b=windowFor(cues,1,2.1,3.4,a.end);
+  assert.ok(a.end<=2.48+1e-8 && a.end>2.4);
+  assert.equal(a.end,b.start);
+  assert.equal(b.end,5.5);
+  assert.ok(clock(a,1,2.4,1).rate<1.01);
+  assert.equal(clock(b,3.1,2.1,1).rate,1);
+  assert.equal(windowFor(cues,0,2.4,3.4).end,2.2);
+  assert.equal(windowFor(cues,0,2.4,undefined).end,2.2);
+  assert.equal(indexAt([a,b,cues[2]],2.25),0);
+});
+test('Seek and rate changes preserve the clock over thousands of varied cues',()=>{
+  let previous=0;
+  const n=4000,duration=n*2;
+  const cues=Array.from({length:n},(_,i)=>({start:2*i,end:2*i+1+(i%3)*.5}));
+  const length=i=>.75+(i%7)*.36;
+  const windows=cues.map((c,i)=>{
+    const w=windowFor(cues,i,length(i),length(i+1),previous,duration);
+    assert.ok(w.start>=previous && w.end>w.start && w.end<=duration);
+    assert.ok(w.start-c.start<.281);
+    const a=clock(w,w.start+.5,length(i),.75);
+    const b=clock(w,w.start+.5,length(i),2);
+    assert.equal(a.offset,b.offset);
+    assert.ok(w.start+length(i)/(a.rate/.75)<=w.end);
+    previous=w.end;
+    return w;
+  });
+  for(let i=0;i<n;i++) assert.equal(indexAt(windows,windows[i].start),i);
+});
+test('Small decoder drift adjusts tempo without a position jump',()=>{
+  assert.deepEqual(correction(1,.973,1),{seek:false,rate:1});
+  assert.ok(correction(1,.85,1).rate>1 && correction(1,.85,1).rate<=1.045);
+  assert.ok(correction(1,1.12,1).rate<1);
+  assert.equal(correction(1,.85,1).seek,false);
+  assert.equal(correction(1,.2,1).seek,true);
+});
+test('Live speech follows media speed and cuts at progressively shorter pauses',()=>{
+  assert.equal(liveRate(1.9,2.2,.35,1.5),1.5);
+  assert.equal(liveRate(2.4,2.2,1,.75),.75*liveRate(2.4,2.2,1,1));
+  assert.equal(liveRate(6,2,4,1),1.38);
+  assert.equal(phraseReady(16000,14800),false);
+  assert.equal(phraseReady(22000,16000),true);
+  assert.equal(phraseReady(35000,32500),true);
+  assert.equal(phraseReady(50000,48500),true);
+  assert.equal(phraseReady(68000,68000),true);
 });
 test('Long ASR tracks stay sorted, bounded and non-overlapping',()=>{
   const c=timeline(Array.from({length:3200},(_,i)=>row(i*2,4,'Now this is a test')),true,6400);

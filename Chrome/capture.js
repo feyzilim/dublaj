@@ -3,7 +3,8 @@
 class DublajCapture extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.buffer=new Float32Array(4096);
+    // Keep short pauses between words visible to the phrase detector.
+    this.buffer=new Float32Array(1024);
     this.used=0;
     this.open=true;
     this.port.onmessage=event=>{
@@ -23,7 +24,7 @@ class DublajCapture extends AudioWorkletProcessor {
       at+=count;
       if (this.used===this.buffer.length) {
         this.port.postMessage(this.buffer,[this.buffer.buffer]);
-        this.buffer=new Float32Array(4096);
+        this.buffer=new Float32Array(1024);
         this.used=0;
       }
     }

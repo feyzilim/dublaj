@@ -91,6 +91,18 @@ try:
             assert r['ok'] and 'toplant' in r['text'].lower(), r
         else: print('Spanish translation pack unavailable. Tested direct Spanish captions.')
     assert call('profile')['target']==profile['target']
+    phrase='Bugün, sesin suda nasıl ilerlediğini öğreneceğiz.'
+    def timed(seconds):
+        spoken=call('render',lang='tr',text=phrase,voice=ema,seconds=seconds)
+        assert spoken['voice']=='EMA Lightning' and spoken['text']==phrase
+        file=out/f'{index}.wav'
+        with wave.open(str(file)) as w:
+            return w.getnframes()/w.getframerate(),file.read_bytes()
+    raw,original=timed(5)
+    fit,_=timed(2.12)
+    assert .899*raw<=fit<raw and timed(.25)[0]==fit
+    assert timed(-1)[1]==original and timed(200)[1]==original
+    print('EMA duration:',raw,'→',fit,'seconds, natural render unchanged with no timing pressure')
 finally:
     pr.stdin.close()
     pr.wait(timeout=5)

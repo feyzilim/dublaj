@@ -73,6 +73,14 @@ test('Pages cannot override the Mac voice or pass a model path',()=>{
   assert.equal(posts.length,1);
   assert.ok(!('voice' in posts[0]) && !('modelPath' in posts[0]));
 });
+test('Only finite, bounded media durations reach the local voice',()=>{
+  const {posts,send,page}=setup();
+  for (const seconds of [1.5,NaN,Infinity,-1,21,'2',0]) {
+    send({op:'render',target:'tr',lang:'en',text:'Hello',seconds},page,()=>{});
+  }
+  send({op:'listen',target:'tr',pcm:'AAAA',seconds:3},page,()=>{});
+  assert.deepEqual(posts.map(q=>q.seconds),[1.5,...Array(6).fill(undefined),3]);
+});
 test('Setup handshake carries the exact extension version',()=>{
   const {posts,install,start}=setup();
   install(); start();

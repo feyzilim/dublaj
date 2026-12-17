@@ -17,7 +17,7 @@ The script compiles Swift and C++, generates icons, bundles the Chrome extension
 
 On the first build, [Mac/build-voice.sh](Mac/build-voice.sh) downloads the [EMA Lightning ONNX export](https://huggingface.co/ozcancelik/ema-lightning-onnx/tree/13c431db0356b2f7fafb1247cd823ec0d777c820), the bundled Turkish text normalizer, their notices and [ONNX Runtime 1.32.0 for Apple Silicon](https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0). It verifies SHA-256 digests before use. Reuse `build/dependencies` or point `DUBLAJ_DEPS` to an existing cache for an offline build. Keep the runtime, model files and generated hashes out of version control.
 
-Mac 1.2.0 works with Chrome extension 1.1.1. Setup receipts follow the extension version so that a Mac-only update preserves an existing connection. Test both the packaged host and its installed copy after changing the model layout.
+Dublaj 1.3.0 uses the same version number for the Mac app and Chrome extension. Reload the existing Dublaj card in every Chrome profile after opening the new app. Setup receipts follow the extension version. Test both the packaged host and its installed copy after changing the model layout.
 
 Opening the app installs or updates the local helper, the EMA model and the unpacked extension in `~/Library/Application Support/Dublaj`. To test a new build manually, quit any previous copy and open the new app. If the Chrome files changed, reload the extension at `chrome://extensions` and refresh the YouTube tab.
 
@@ -44,6 +44,8 @@ The `key` field in the extension manifest is a public key that keeps the extensi
 
 ## Tests
 
+Timing uses video seconds throughout. The extension sends an optional duration to the host. EMA adjusts whole word durations before decoding when speech is too long, with at most 10% shortening across a phrase. The player measures the resulting WAV, uses up to 720 ms of extra silence and can shift the next start by up to 280 ms when that clip has enough spare time. Each window is fixed on entry. Seeking uses the same window at every playback speed. Small clock errors use pitch-preserving rate corrections.
+
 Run the JavaScript tests with a recent version of Node.js.
 
 ```sh
@@ -59,7 +61,7 @@ python3 Tests/browser.py
 
 - `host.py` checks origin validation, invalid requests, language discovery, both voice engines, multi-frame audio, language detection, speech recognition and silence. It checks Apple fallback in a temporary copy with no model. When the Spanish pack is present, it also checks translation and speech recognition in Spanish before switching back to Turkish.
 - `browser.py` creates a temporary extension copy and a separate Chrome for Testing profile. It serves a synthetic video on the loopback interface, switches between EMA and Apple voices, checks the 48 kHz responses for captions and live speech and cleans up its temporary host registration. The production extension has no localhost permission.
-- `playback.js` checks audio isolation, pause and resume, seeking in both directions, playback speed, volume, mute, ads, language changes on the same video, navigation, speech fallback and restoration after an error. It also measures the dubbed waveform during manual playback beyond a partial caption track and after seeking back. A simulated stalled player tests automatic recovery.
+- `playback.js` checks audio isolation, pause and resume, seeking in both directions, playback speed, volume, mute, ads, language changes on the same video, navigation, speech fallback and restoration after an error. A six-phrase fixture checks audible starts, completed clips and drift against the planned media timeline at speeds from 0.75× to 2×. It also measures the dubbed waveform during manual playback beyond a partial caption track and after seeking back. A simulated stalled player tests automatic recovery.
 - `worker.test.cjs` covers native messaging after idle shutdown and interrupted audio transfers. It checks that an interrupted settings change is never replayed.
 
 The browser test looks in the Playwright cache. If you installed Chrome for Testing elsewhere, set `CHROME_FOR_TESTING` to the full path of its executable.

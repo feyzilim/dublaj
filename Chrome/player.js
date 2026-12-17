@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {timeline,indexAt,clock}=DublajTiming;
+  const {timeline,indexAt,clock,budget,windowFor,correction,liveRate,phraseReady}=DublajTiming;
   const routes=new WeakMap();
   const options={automatic:true, gain:1, subtitles:false, englishUI:!navigator.language.startsWith('tr')};
   const t=(tr,en)=>options.englishUI?en:tr;
@@ -212,6 +212,7 @@
         this.voice=options.englishUI?info.voice.replace('Geliştirilmiş','Enhanced').replace('Standart','Standard'):info.voice;
         const live=!!this.p.querySelector('.ytp-live-badge:not([disabled])') && !Number.isFinite(this.v.duration);
         this.cues=tracks.rows && !live ? timeline(tracks.rows,tracks.auto,this.v.duration||Infinity) : [];
+        this.windows=this.cues.slice();
         this.lang=tracks.lang;
         this.canListen=info.asr && info.translate;
         if (!this.cues.length && !info.asr) throw new Error('Dublaj’dan konuşma tanımayı indirin.');
@@ -226,6 +227,7 @@
         if (hold) this.beginHold();
         if (first && first.start<=this.v.currentTime+6) await this.render(k);
         if (!this.alive() || !this.running) return;
+        if (this.cache.has(k)) this.prefetch(k+1);
         this.route=await routeFor(this.v,()=>this.alive());
         if (!this.alive()) return;
         if (!this.route && !this.cues.length) throw new Error('Oynat’a basın, ardından dublajı açıp tekrar deneyin.');
@@ -242,7 +244,7 @@
     // Switch back just ahead of the next caption, including on a backward seek.
     selectMode() {
       const time=this.v.currentTime;
-      const next=this.cues[indexAt(this.cues,time)];
+      const next=this.windows[indexAt(this.windows,time)];
       const gap=(next?.start ?? this.v.duration)-time;
       const listen=this.canListen && this.route &&
         (!this.cues.length || (this.mode==='listen' ? !next || gap>1 : gap>6));
@@ -316,7 +318,7 @@
         if (ctx && ctx.state==='suspended') ctx.resume().catch(()=>{});
       }
       if (name==='seeked' && this.mode==='cues' && !this.ad) {
-        const index=indexAt(this.cues,this.v.currentTime);
+        const index=indexAt(this.windows,this.v.currentTime);
         if (!this.cache.has(index)) this.prefetch(index);
       }
       if (name==='waiting' || name==='emptied') this.waiting=true;
@@ -343,11 +345,12 @@
     }
     async render(index) {
       const cue=this.cues[index];
-      const data=await call({op:'render',target:this.target,text:cue.text,lang:this.lang});
+      const seconds=budget(this.cues,index,this.v.duration||Infinity);
+      const data=await call({op:'render',target:this.target,text:cue.text,lang:this.lang,seconds});
       if (!this.alive() || !this.running) return;
       this.cache.set(index,{...makeBlob(data.parts),text:data.text});
       if (this.cache.size>38) {
-        const closest=indexAt(this.cues,this.v.currentTime);
+        const closest=indexAt(this.windows,this.v.currentTime);
         const far=[...this.cache.keys()].sort((a,b)=>Math.abs(b-closest)-Math.abs(a-closest))[0];
         URL.revokeObjectURL(this.cache.get(far).url);
         this.cache.delete(far);
@@ -394,7 +397,13 @@
         this.pauseAudio();
         this.slot=slot;
         a.src=clip.url;
-        a.currentTime=offset;
+        // Keep the consonant at the beginning of the sentence. A normal
+        // frame arriving a few milliseconds late is not a mid-phrase seek.
+        a.currentTime=offset<=.085*rate ? 0 : offset;
+      } else if (this.mode==='cues' && !a.seeking && a.readyState>=2 && !a.paused && !this.playingNow) {
+        const adjust=correction(offset,a.currentTime,rate);
+        if (adjust.seek) a.currentTime=offset;
+        rate=adjust.rate;
       }
       if (Math.abs(a.playbackRate-rate)>.004) a.playbackRate=rate;
       const muted=this.mutedReason();
@@ -418,7 +427,6 @@
         this.recoverOutput(new Error('Dublaj sesi başlamadı. Yeniden denemek için tıklayın.'));
         return;
       }
-      if (a.readyState>=1 && !a.seeking && Math.abs(a.currentTime-offset)>.26 && this.mode==='cues') a.currentTime=offset;
       this.lastPosition=a.currentTime;
       if (a.paused && !a.ended && !this.playingNow && this.audible()) {
         const attempt=this.playingNow=a.play();
@@ -430,12 +438,19 @@
         }).finally(()=>{if (this.playingNow===attempt) this.playingNow=null;});
       }
     }
+    // Keep the low-frequency heartbeat for background tabs and stalled
+    // videos. Use the display clock only close to a sentence boundary.
+    watchBoundary(boundary) {
+      if (this.frame || !Number.isFinite(boundary) ||
+          boundary-this.v.currentTime>.14*this.v.playbackRate || document.hidden) return;
+      this.frame=requestAnimationFrame(()=>{this.frame=0;this.tick();});
+    }
     tick() {
       if (!this.alive() || !this.mode || !this.running || this.ad) return;
       const v=this.v;
       if (!v.seeking && !v.ended) this.selectMode();
       if (this.held && this.mode==='cues' && !v.seeking) {
-        const n=indexAt(this.cues,v.currentTime);
+        const n=indexAt(this.windows,v.currentTime);
         if (n<this.cues.length && !this.cache.has(n)) { this.prefetch(n);return; }
         this.releaseHold();
       }
@@ -446,10 +461,11 @@
         return;
       }
       if (this.mode==='listen') { this.tickListening(); return; }
-      const time=v.currentTime, i=indexAt(this.cues,time), c=this.cues[i];
+      const time=v.currentTime, i=indexAt(this.windows,time), c=this.windows[i];
       this.prefetch(i);
       if (!c || time<c.start) {
         if (this.slot!==-1) this.stopAudio();
+        if (c) this.watchBoundary(c.start);
         this.waitingForSpeech();
         return;
       }
@@ -461,18 +477,28 @@
         this.beginHold();
         return;
       }
-      const {offset,rate}=clock(c,time,clip.seconds,v.playbackRate);
-      if (offset>=clip.seconds) {
+      // Lock the schedule on entry. Later prefetches and cache eviction
+      // cannot change the clock of a phrase already being spoken.
+      const previous=this.windows[i-1]?.end || 0;
+      if (c===this.cues[i] || c.start<previous) {
+        this.windows[i]=windowFor(this.cues,i,clip.seconds,this.cache.get(i+1)?.seconds,
+          previous,v.duration||Infinity);
+      }
+      const window=this.windows[i];
+      this.watchBoundary(this.windows[i+1]?.start<=window.end ? window.end : this.windows[i+1]?.start);
+      const {offset,rate}=clock(window,time,clip.seconds,v.playbackRate);
+      if (this.slot===i ? this.player.ended : offset>=clip.seconds) {
         this.pauseAudio(); this.panel.caption.textContent='';
         if (this.lastSpoken===undefined) this.waitingForSpeech();
         return;
       }
-      this.play(clip,i,offset,rate);
+      this.play(clip,i,Math.min(offset,clip.seconds),rate);
     }
     clearListening() {
       this.node?.port?.postMessage('flush');
       this.recognized=false; this.lastSpoken=undefined;
       this.serial++; this.backlog=[]; this.samples=[]; this.size=0; this.lastVoice=0;
+      this.span=0;
       for(const c of this.pending) URL.revokeObjectURL(c.url);
       this.pending=[];
     }
@@ -499,18 +525,24 @@
           const mean=sum/(to-from)/level;
           block[i]=Math.min(1,Math.max(-1,mean))*32767; rms+=mean*mean;
         }
+        // Retain a little pre-roll for quiet consonants. Leading silence
+        // should not consume the time budget of the first spoken phrase.
+        const speech=rms/block.length>.00009;
+        if (!speech && !this.lastVoice && this.size>=1600) {
+          const oldest=this.samples.shift();
+          this.size-=oldest.length;
+          this.span=Math.max(0,this.span-oldest.length/16000*this.v.playbackRate);
+        }
         this.samples.push(block); this.size+=block.length;
-        if (rms/block.length>.00009) this.lastVoice=this.size;
-        // Prefer the first short pause after a phrase. Avoid cutting a word
-        // at a fixed interval unless the speaker never pauses.
-        const quiet=this.size-this.lastVoice;
-        if (this.size>=96000 || (this.size>=28000 && quiet>=4800) || (this.size>=64000 && quiet>=2000)) {
+        this.span+=block.length/16000*this.v.playbackRate;
+        if (speech) this.lastVoice=this.size;
+        if (phraseReady(this.size,this.lastVoice)) {
           const frame=new Int16Array(this.size);
           let at=0;
           for (const b of this.samples) {frame.set(b,at);at+=b.length;}
           this.samples=[]; this.size=0;
-          if (this.lastVoice) this.listen(frame,this.serial);
-          this.lastVoice=0;
+          if (this.lastVoice) this.listen(frame,this.serial,this.v.currentTime,this.span);
+          this.lastVoice=0; this.span=0;
         }
       };
       try {
@@ -525,22 +557,23 @@
       } catch {
         // Preserve speech recognition when the browser blocks worklet modules.
         if (!valid()) return;
-        this.node=ctx.createScriptProcessor(4096,1,1);
+        this.node=ctx.createScriptProcessor(1024,1,1);
         this.node.onaudioprocess=e=>receive(e.inputBuffer.getChannelData(0));
       }
       source.connect(this.node);
       this.node.connect(ctx.destination);
     }
-    async listen(frame,serial) {
+    async listen(frame,serial,end,duration) {
       if (this.transcribing) {
-        if (this.backlog.length<3) this.backlog.push([frame,serial]);
+        this.backlog.push([frame,serial,end,duration]);
+        if (this.backlog.length>3) this.backlog.shift();
         return;
       }
       this.transcribing=true;
       try {
-        const response=await call({op:'listen',target:this.target,pcm:encode(frame)});
+        const response=await call({op:'listen',target:this.target,pcm:encode(frame),seconds:duration});
         if (!this.alive() || serial!==this.serial || response.silent) return;
-        this.pending.push({...makeBlob(response.parts),duration:frame.length/16000,text:response.text});
+        this.pending.push({...makeBlob(response.parts),duration,end,text:response.text});
         if (this.pending.length>3) URL.revokeObjectURL(this.pending.shift().url);
         this.recognized=true;
         this.tick();
@@ -552,9 +585,13 @@
     }
     tickListening() {
       if (this.player.ended && this.liveClip) this.stopAudio();
-      if (!this.liveClip && this.pending.length) this.liveClip=this.pending.shift();
+      if (!this.liveClip && this.pending.length) {
+        this.liveClip=this.pending.shift();
+        this.liveClip.late=Math.max(0,this.v.currentTime-this.liveClip.end);
+      }
       const c=this.liveClip;
-      if (c) this.play(c,c.url,this.slot===c.url?this.player.currentTime:0,Math.min(1.62,Math.max(1,c.seconds/c.duration+(this.pending.length*.15))));
+      if (c) this.play(c,c.url,this.slot===c.url?this.player.currentTime:0,
+        liveRate(c.seconds,c.duration,c.late,this.v.playbackRate));
       else this.waitingForSpeech();
     }
     detachListener() {
@@ -580,6 +617,7 @@
     }
     destroy() {
       this.abort.abort(); this.observer.disconnect();
+      cancelAnimationFrame(this.frame);
       clearInterval(this.pulse); this.reset(); this.panel.remove();
     }
   }
