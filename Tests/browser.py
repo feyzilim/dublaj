@@ -44,6 +44,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path=='/api/timedtext':
             typ='application/json'
             lines=['Esta es una frase en español.']*len(captions) if 'lang=es-ES' in self.path else captions
+            if 'v=testPartial' in self.path: lines=lines[:1]
             data=json.dumps(dict(events=[dict(tStartMs=i*5000,dDurationMs=4900,segs=[{'utf8':line}]) for i,line in enumerate(lines)])).encode()
         else: self.send_error(404);return
         if self.headers.get('Range','').startswith('bytes=') and path=='/sample.webm':
@@ -94,7 +95,7 @@ function testNative(q,send) {"""))
         args=[browser,'--user-data-dir='+str(profile),'--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-extensions-except='+str(ext),'--load-extension='+str(ext),'--autoplay-policy=no-user-gesture-required','--mute-audio',origin+'/watch?v=testEnglish']
         with (tmp/'browser.log').open('w') as log:
             proc=sp.Popen(args,stdout=log,stderr=log)
-            try: done.wait(48)
+            try: done.wait(100)
             finally:
                 proc.terminate()
                 try: proc.wait(timeout=8)

@@ -3,21 +3,27 @@
 let port = null, serial = 0, expiry;
 const calls = new Map();
 const offline = 'Mac’te Dublaj uygulamasını açıp Chrome bağlantısını kurun.';
-function reset(channel, message) {
+function reset(channel, message, interrupted=false) {
   if (port !== channel) return;
   port = null;
-  for (const call of calls.values()) {
-    clearTimeout(call.timer);
-    call.send({ok:false, error: message});
-  }
+  clearTimeout(expiry);
+  const pending=[...calls.values()];
   calls.clear();
   try { channel.disconnect(); } catch {}
+  for (const call of pending) {
+    clearTimeout(call.timer);
+    // Chrome owns the helper, independently of the Mac window. A closing
+    // port may still accept the first request after inactivity. Retry once
+    // on a fresh connection, discarding any incomplete audio from the old one.
+    if (interrupted && call.retry) request(call.q,call.send,false);
+    else call.send({ok:false, error: message});
+  }
 }
 function connect() {
   if (port) return port;
   const channel = chrome.runtime.connectNative('local.dublaj.mac');
   port = channel;
-  channel.onDisconnect.addListener(() => { void chrome.runtime.lastError; reset(channel,offline); });
+  channel.onDisconnect.addListener(() => { void chrome.runtime.lastError; reset(channel,offline,true); });
   channel.onMessage.addListener(msg => {
     const call = calls.get(msg.id);
     if (!call || channel !== port) return;
@@ -34,16 +40,19 @@ function connect() {
 const version=chrome.runtime.getManifest().version;
 const validTarget=target=>typeof target==='string' && /^(?:[a-z]{2}|zh-Hans|zh-Hant)$/.test(target) && target!=='en';
 function native(q,send) {
+  request(q,send,q.op!=='choose');
+}
+function request(q,send,retry) {
   if (calls.size >= 12) { send({ok:false,error:'Ses sırası dolu. Birkaç saniye sonra yeniden deneyin.'}); return; }
   clearTimeout(expiry);
   const id=++serial;
   try {
     const channel=connect();
     const timer=setTimeout(()=>reset(channel,'Mac zamanında yanıt vermedi.'),20000);
-    calls.set(id,{timer,send,parts:[]});
+    calls.set(id,{q,retry,timer,send,parts:[]});
     channel.postMessage({...q,id,version});
   } catch {
-    if (port && calls.has(id)) reset(port,offline);
+    if (port && calls.has(id)) reset(port,offline,true);
     else send({ok:false,error:offline});
   }
 }

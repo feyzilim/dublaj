@@ -39,20 +39,15 @@ function display() {
   }
   select.value=profile.target;
 }
-function englishState(info) {
-  if (info.state==='error') return 'Check your language downloads in Dublaj and try again.';
-  if (!info.running) return 'Original audio';
-  if (info.mode==='listen') return 'Live speech recognition · A few seconds behind';
-  return info.mode==='cues'?'Dubbing active':'Preparing audio…';
-}
 async function refresh(op='state') {
   let info;
   try { info=await chrome.tabs.sendMessage(tab.id,{op,enabled:!running}); } catch {}
-  el('status').textContent=info?.id?(english?englishState(info):info.status):
+  el('status').textContent=info?.running && tab.mutedInfo?.muted?t('Chrome sekmesinin sesi kapalı','This Chrome tab is muted'):info?.id?info.status:
     t('YouTube’da bir video açın. Açık bir sekmeniz varsa sayfayı yenileyin.','Open a YouTube video or reload your existing tab.');
   running=!!info?.running;
   el('change').hidden=!info?.id;
-  el('change').textContent=running?t('Orijinal sese dön','Play original audio'):t('Dublajı aç','Start dubbing');
+  el('change').textContent=!running?t('Dublajı aç','Start dubbing'):
+    info.state==='on'?t('Orijinal sese dön','Play original audio'):t('Dublajı kapat','Stop dubbing');
   el('change').classList.toggle('back',running);
 }
 async function init() {

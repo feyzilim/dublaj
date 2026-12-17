@@ -8,7 +8,7 @@ Choose an Apple voice and play the video as usual. The voice pauses when you pau
 
 **Apple Silicon · macOS 26.4 or later · Google Chrome**
 
-[**Download Dublaj 1.1.0 for Mac**](https://github.com/feyzilim/dublaj/releases/download/v1.1.0/Dublaj-1.1.0-macOS-arm64.zip) · [User guide](USER_GUIDE.md) · [Build and test](CONTRIBUTING.md) · [Release notes](https://github.com/feyzilim/dublaj/releases)
+[**Download Dublaj 1.1.1 for Mac**](https://github.com/feyzilim/dublaj/releases/download/v1.1.1/Dublaj-1.1.1-macOS-arm64.zip) · [User guide](USER_GUIDE.md) · [Build and test](CONTRIBUTING.md) · [Release notes](https://github.com/feyzilim/dublaj/releases)
 
 > **Personal use only.** Commercial and organizational use is prohibited. Read the [Dublaj Personal Use License](LICENSE) before installing.
 
@@ -25,7 +25,7 @@ When you see **Ready to listen**, click **Open YouTube** or reload an existing Y
 
 To watch an English YouTube video in Turkish, leave **Dub language** set to **Turkish** and press Play. You can switch between Turkish and the original audio at any time by clicking **TR** on the video.
 
-Already using version 1.0? [Update the existing extension](USER_GUIDE.md#update-dublaj) to keep your voice preference.
+Already using Dublaj? [Update the existing extension](USER_GUIDE.md#update-dublaj) to keep your voice preference.
 
 ## Supported languages and voices
 
@@ -51,7 +51,7 @@ Yes. Install **English speech recognition** in the Mac app’s **Setup guide**. 
 
 ### Can I turn off automatic dubbing?
 
-Turn off **Dub automatically** in the Chrome extension to start dubbing only on videos you choose. While dubbing is active, the Apple voice replaces the entire soundtrack, including music and effects. The [playback controls](USER_GUIDE.md#playback-controls) let you switch back at any time.
+Turn off **Dub automatically**. Play a video, click Dublaj in the Chrome toolbar and choose **Start dubbing**. You can leave the Mac app closed. Chrome starts the local voice helper when needed. The Apple voice replaces the entire soundtrack, including music and effects. Use the [playback controls](USER_GUIDE.md#playback-controls) to switch back at any time.
 
 ## Privacy and limitations
 

@@ -55,7 +55,8 @@ try:
     assert not call('language',text='Bugün hava neden bu kadar güzel?')['english']
     profile=call('profile')
     catalog=call('catalog')
-    assert catalog['target']==profile['target'] and catalog['version']=='1.1.0'
+    manifest=json.loads((pathlib.Path(__file__).resolve().parents[1]/'Chrome/manifest.json').read_text())
+    assert catalog['target']==profile['target'] and catalog['version']==manifest['version']
     available={item['id']:item for item in catalog['languages']}
     assert available['tr']['ready'] and len(available)==len(catalog['languages'])
     assert not call('render',target='../../invalid',lang='en',text='test')['ok']

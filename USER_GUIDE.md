@@ -10,7 +10,7 @@ Dublaj plays a translated voice track over English videos on YouTube in Google C
 
 1. Open **Apple menu → About This Mac**. Check that your Mac has an Apple Silicon chip and runs macOS 26.4 or later.
 2. Install [Google Chrome](https://www.google.com/chrome/) if needed.
-3. Download [Dublaj 1.1.0 for Apple Silicon](https://github.com/feyzilim/dublaj/releases/download/v1.1.0/Dublaj-1.1.0-macOS-arm64.zip). Choose the file ending in **macOS-arm64.zip** on the release page. The source archives are for developers.
+3. Download [Dublaj 1.1.1 for Apple Silicon](https://github.com/feyzilim/dublaj/releases/download/v1.1.1/Dublaj-1.1.1-macOS-arm64.zip). Choose the file ending in **macOS-arm64.zip** on the release page. The source archives are for developers.
 4. Open the ZIP file. Drag **Dublaj** into **Applications**, then double-click the app. The Chrome extension is included.
 
 The app uses a local signature. Apple has not notarized this build, so macOS may block the first launch. Obtain it from the project’s official [GitHub releases](https://github.com/feyzilim/dublaj/releases). Review [Apple’s instructions for opening downloaded apps](https://support.apple.com/en-us/102445) before deciding whether to open it. Keep your Mac’s security protections enabled.
@@ -58,14 +58,16 @@ The output language applies across YouTube tabs on this Mac. Changing it discard
 | Seek | Drag YouTube’s timeline. Playback may briefly wait for the new sentence. |
 | Show the translation | Turn on **Show translated captions** in the extension. |
 | Adjust the volume | Use YouTube’s volume slider or **Dub volume** in the extension. |
-| Start only on selected videos | Turn off **Dub automatically**. Click the video’s language badge when you want to listen. |
+| Start only on selected videos | Turn off **Dub automatically**. Play a video, click the Dublaj icon in Chrome and choose **Start dubbing**. You can also click the badge on the video. |
 | Revisit setup | Open Dublaj on the Mac and click **Setup guide**. |
 
 ## What to expect
 
+You can quit the Mac app after setup. Chrome starts a separate local helper when you open the extension menu or request dubbing. It closes after about 45 seconds without a request. **Mac connected** means the helper responded. The video badge and the status above the playback button tell you when speech starts, when the player is paused and when the sound is muted.
+
 For captioned videos, the extension prefers a supplied translation in your language. Otherwise your Mac translates English captions, including automatically generated ones. Speech follows the video’s position and playback speed. The original audio may play briefly while the first line loads.
 
-For videos without usable captions, Dublaj listens to short segments of the video through the player. It begins replacing the soundtrack once it recognizes speech. This takes a few seconds. Seeking clears the old queue. At the end of a video, the last words may be cut off. Very short clips, live streams, noisy recordings and overlapping speakers are more difficult.
+For videos without usable captions, including long gaps in a partial caption track, Dublaj can recognize English speech from the video. You hear the original while it prepares the first line. Recognition runs a few seconds behind. Seeking clears the old queue and resumes captions where available. At the end of a video, the last words may be cut off. Very short clips, live streams, noisy recordings and overlapping speakers are more difficult.
 
 Dublaj replaces the full soundtrack. Music and effects are muted along with the original speech. The voice is a system voice, so it will sound different from the original speaker. Check important names, numbers and technical terms against the source.
 
@@ -78,7 +80,7 @@ Dublaj replaces the full soundtrack. Music and effects are muted along with the 
 | The language you want is missing | The app lists supported English translation pairs with an available system voice. Install a matching Apple voice and reopen Dublaj. Availability varies by device. |
 | A download takes a long time | Check your internet connection. **Stop waiting** lets you leave the screen while Apple manages its download. Reopen the app to check progress. |
 | The video is in English but dubbing did not start | Select the English audio track in YouTube. Click the language badge to start manually. |
-| No sound | Check the tab and YouTube mute controls and the extension’s volume. Press Play, then toggle the language badge. |
+| No sound | Press Play and check the message above the button in the Chrome extension. Check the Chrome tab, YouTube mute control and **Dub volume**. If playback stalls, Dublaj tries to restart the audio once, then restores the original track if playback still fails. |
 | Speech is delayed or missing | Use a video with English captions if possible. For videos without captions, check the speech recognition download in **Setup guide**. |
 | The extension is disabled | Check the Dublaj switch at `chrome://extensions`. Managed Chrome profiles may restrict unpacked extensions. |
 

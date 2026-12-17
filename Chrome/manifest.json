@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dublaj • YouTube Voiceover",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Listen to English YouTube videos in your language using local translation and voices on your Mac. Personal use only.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqtCgKK6VlzqejNt6jKx5ajxo7ZrJnw48tqJ9sw+pK1u6osHNcQfDyldx75QL2PJXZ9xgWc6KJrhA1x/jLBrCriB7Veu3uwP3KFSIBYrylWNPsrnomjTd+O5mksWp7oZ4NrPwbnEb/k/Y+wsBluU+MVsHkwPnnxEl7Kia1dSy6fYEQqIxUKSznJOGlhysr+xU0gOKOYWVdGF3381uWHtZSzUjlH/B2Gp4er+XKKj3BAFU5jgmK0AubdEq/hzx1Dh+CzuILK1JFlA1CT9O42BvBbNOP95jIsNKsqihPZ7zfnMG3WeziHmlPg10KSQee24XlShiqlqIXMYJVRiGsbDjHwIDAQAB",
   "permissions": ["storage", "nativeMessaging"],

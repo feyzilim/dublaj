@@ -114,7 +114,13 @@ struct MainView: View {
         if !initialized {
             initialized=true
             connected=FileManager.default.fileExists(atPath:Dubbing.pulse.path)
-            if connected && ready && installed && FileManager.default.fileExists(atPath:Dubbing.completed.path) {page=4}
+            if ready && installed {
+                if connected && FileManager.default.fileExists(atPath:Dubbing.completed.path) {page=4}
+                else if FileManager.default.fileExists(atPath:Dubbing.root.appendingPathComponent("setup-complete-1.1.0").path) {
+                    // A patch update only needs Chrome to load the new extension.
+                    page=connected ? 3 : 2
+                }
+            }
         }
         receiveRequest()
     }
@@ -194,7 +200,7 @@ struct MainView: View {
         HStack(spacing:9) {
             Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:44,height:44)
             Text("Dublaj").font(.custom("Georgia-Bold",size:27)).kerning(-1)
-            Text("1.1").font(.custom("Menlo",size:11)).foregroundStyle(muted)
+            Text(Dubbing.version).font(.custom("Menlo",size:11)).foregroundStyle(muted)
             Spacer()
             Button {en.toggle();Task {await update()}} label:{
                 Label(en ? "Türkçe" : "English",systemImage:"globe")
@@ -324,7 +330,7 @@ struct MainView: View {
         }
     }
     private var chromeScreen:some View {
-        let old=connected || FileManager.default.fileExists(atPath:Dubbing.root.appendingPathComponent("connected").path)
+        let old=connected || ["connected","connected-1.1.0"].contains {FileManager.default.fileExists(atPath:Dubbing.root.appendingPathComponent($0).path)}
         return VStack(alignment:.leading,spacing:14) {
             title(t("Chrome’u bağlayın","Connect Chrome"),old ?
                 t("Dublaj zaten yüklüyse uzantı kartındaki ↻ düğmesine basın.","Already installed? Click ↻ on the Dublaj extension card.") :
@@ -448,7 +454,12 @@ struct MainView: View {
         .onDisappear {synth.stopSpeaking(at:.immediate)}
     }
 }
+private final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
 @main struct DublajApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene {
         Window("Dublaj",id:"main") { MainView() }
             .windowResizability(.contentSize).windowStyle(.hiddenTitleBar)

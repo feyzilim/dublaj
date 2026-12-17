@@ -14,15 +14,16 @@
   try {
     await until(()=>state()?.mode==='cues','EN recognition / native port / caption reading',12000);
     const a=state(), v=a.v, dub=a.player;
+    check(a.state!=='on','A paused video was marked as dubbed');
     await report('Ready · '+a.status+' · '+a.cache.get(0).text);
     check(!a.cache.get(0).text.includes('Welcome'),'No translation');
     await v.play();
-    await until(()=>!dub.paused && dub.currentTime>.15,'Turkish playback');
+    await until(()=>a.state==='on' && !dub.paused && dub.currentTime>.15,'Turkish playback');
     check(a.route && a.route.gain.gain.value===0,'Original audio not silenced');
     v.pause();await sleep(90);
     const t=dub.currentTime;
     await sleep(380);
-    check(dub.paused && dub.currentTime===t,'Pause drift');
+    check(dub.paused && dub.currentTime===t && a.state!=='on','Pause drift');
     await v.play();
     await until(()=>dub.currentTime>t+.12,'Resume');
     await report('Pause / resume / original audio isolation OK');
@@ -34,14 +35,15 @@
     v.currentTime=10.65;
     await sleep(110);
     check(a.route.gain.gain.value===0,'Original leaked during cold seek');
-    await until(()=>a.slot===2 && !dub.paused,'Forward seek');
-    check(Math.abs(dub.currentTime-(v.currentTime-10)*Math.max(.96,dub.duration/4.955))<.32,'Audio drift');
+    await until(()=>a.slot===2 && a.state==='on' && !dub.paused && dub.readyState>=2 && !dub.seeking,'Forward seek');
+    check(Math.abs(dub.currentTime-(v.currentTime-10)*Math.max(.96,dub.duration/4.955))<.32,
+          'Audio drift · '+[v.currentTime,dub.currentTime,dub.duration].join(' / '));
     const speed=dub.playbackRate;
     v.playbackRate=1.5; await sleep(100);
     check(Math.abs(dub.playbackRate-1.5*speed)<.01,'Speed did not follow');
     v.volume=.37;await sleep(100);
     check(Math.abs(dub.volume-.37)<.02,'Volume');
-    v.muted=true;await sleep(80);check(dub.volume===0,'Mute');v.muted=false;
+    v.muted=true;await sleep(120);check(dub.volume===0 && a.state!=='on','Mute');v.muted=false;
     v.currentTime=.25;
     await until(()=>a.slot===0 && !dub.paused,'Backward seek');
     a.p.classList.add('ad-showing');await sleep(120);
@@ -68,13 +70,54 @@
     testApi.setVideo(false);
     await sleep(140);
     check(dub.paused && a.route.gain.gain.value===1,'Original audio restore');
+    // YouTube can return a track containing only the introduction. Start
+    // manually in the uncaptioned part, with the desktop app closed.
+    await chrome.storage.local.set({automatic:false});
+    next('testPartial');
+    v.currentTime=8;
+    await until(()=>state()?.id==='testPartial' && state().state==='off' && !v.seeking,'Manual setup');
+    state().panel.host.shadowRoot.querySelector('button').click();
+    await until(()=>state()?.mode,'Manual start');
+    const partial=state();
+    // Tap the actual dubbed output before Chrome for Testing mutes the device.
+    // The video clock alone cannot tell us if the translation is audible.
+    const ctx=partial.route.ctx, meter=ctx.createAnalyser();
+    const dubNode=partial.output.meter;
+    dubNode.connect(meter);
+    const samples=new Float32Array(meter.fftSize);
+    const voiced=()=>{
+      meter.getFloatTimeDomainData(samples);
+      return samples.some(x=>Math.abs(x)>.002);
+    };
+    await v.play();await sleep(300);
+    check(partial.state!=='on' && partial.route.gain.gain.value===1,
+          'Falsely active with a silent video beyond the last caption');
+    await until(()=>partial.mode==='listen' && partial.state==='on' && partial.recognized && voiced(),'Missing caption speech fallback',14000);
+    v.currentTime=.2;
+    await until(()=>partial.mode==='cues' && partial.slot===0 && partial.state==='on' && voiced(),'Back to captions after ASR');
+    check(!partial.node && !partial.liveClip && !partial.pending.length,'ASR leaked over captions');
+    v.pause();
+    dubNode.disconnect(meter);
+    await report('Partial captions → manual start → audible speech fallback → audible captions OK');
+    // Simulate Chrome accepting play() but never starting the audio decoder.
+    const blocked=partial.player;
+    blocked.play=()=>new Promise(()=>{});
+    v.currentTime=.1;
+    await until(()=>!v.seeking && partial.slot===-1,'Prepare stalled playback');
+    await v.play();await sleep(300);
+    check(partial.state!=='on','Stalled player falsely reported dubbing');
+    await until(()=>partial.player!==blocked && partial.state==='on' && partial.player.currentTime>0,'Automatic audio recovery');
+    check(blocked.paused && partial.route.gain.gain.value===0,'Stalled output remained connected');
+    v.pause();
+    await report('Stalled audio → automatic restart OK');
+    await chrome.storage.local.set({automatic:true});
     next('testTurkish');
     await until(()=>state()?.state==='off','Non-English skip');
     await report('Manual disable / original restore / non-English skip OK');
     next('testSpeech');v.currentTime=0;
     await until(()=>state()?.mode==='listen','No-caption fallback');
     await v.play();
-    await until(()=>state()?.recognized && !state().player.paused,'Real ASR -> Turkish audio',13000);
+    await until(()=>state()?.recognized && state().state==='on' && !state().player.paused,'Real ASR -> Turkish audio',14000);
     const b=state();
     check(b.node instanceof AudioWorkletNode,'AudioWorklet was not loaded');
     await report('ASR · '+b.liveClip.text);
@@ -82,7 +125,7 @@
     v.pause();await sleep(130);
     check(b.player.paused,'ASR pause');
     v.currentTime=15;await sleep(200);
-    check(!b.liveClip && b.pending.length===0,'ASR queue not flushed');
+    check(!b.recognized && !b.liveClip && b.pending.length===0,'ASR queue not flushed');
     next('testEnglish');
     await until(()=>state()?.mode==='cues','SPA navigation');
     v.currentTime=24.5;await v.play();

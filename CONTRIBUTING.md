@@ -53,7 +53,8 @@ python3 Tests/browser.py
 
 - `host.py` checks origin validation, invalid requests, language discovery, speech synthesis, multi-frame audio, language detection, speech recognition and silence. When the Spanish pack is present, it also checks translation and speech recognition in Spanish before switching back to Turkish.
 - `browser.py` creates a temporary extension copy and a separate Chrome for Testing profile. It serves a synthetic video on the loopback interface, overrides language preferences only for the test and cleans up its temporary host registration. The production extension has no localhost permission.
-- `playback.js` checks audio isolation, pause and resume, seeking in both directions, playback speed, volume, mute, ads, language changes on the same video, navigation, speech fallback and restoration after an error.
+- `playback.js` checks audio isolation, pause and resume, seeking in both directions, playback speed, volume, mute, ads, language changes on the same video, navigation, speech fallback and restoration after an error. It also measures the dubbed waveform during manual playback beyond a partial caption track and after seeking back. A simulated stalled player tests automatic recovery.
+- `worker.test.cjs` covers native messaging after idle shutdown and interrupted audio transfers. It checks that an interrupted settings change is never replayed.
 
 The browser test looks in the Playwright cache. If you installed Chrome for Testing elsewhere, set `CHROME_FOR_TESTING` to the full path of its executable.
 

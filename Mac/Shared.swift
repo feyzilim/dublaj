@@ -88,7 +88,7 @@ struct LanguageOption: Identifiable {
 }
 
 enum Dubbing {
-    static let version = "1.1.0"
+    static let version = "1.1.1"
     static let origin = "chrome-extension://okanldlpaipgoeekhkfllfmdcbiojjhl/"
     static let host = "local.dublaj.mac"
     static let source = Locale.Language(identifier: "en-US")
