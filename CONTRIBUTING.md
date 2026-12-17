@@ -13,7 +13,11 @@ cd dublaj
 open build/Dublaj.app
 ```
 
-The script compiles the Swift sources, generates the icons, bundles the Chrome extension and license, and verifies the local signature. To change the output location, pass an app path to `./build.sh`. Set `DUBLAJ_APP` to that path when running the browser test. The optional `DUBLAJ_CACHE` variable points to a reusable Swift module cache.
+The script compiles Swift and C++, generates icons, bundles the Chrome extension and voice assets, and verifies the local signature. To change the output location, pass an app path to `./build.sh`. Set `DUBLAJ_APP` to that path when running the browser test. The optional `DUBLAJ_CACHE` variable points to a reusable Swift module cache.
+
+On the first build, [Mac/build-voice.sh](Mac/build-voice.sh) downloads the [EMA Lightning ONNX export](https://huggingface.co/ozcancelik/ema-lightning-onnx/tree/13c431db0356b2f7fafb1247cd823ec0d777c820), the bundled Turkish text normalizer, their notices and [ONNX Runtime 1.32.0 for Apple Silicon](https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0). It verifies SHA-256 digests before use. Reuse `build/dependencies` or point `DUBLAJ_DEPS` to an existing cache for an offline build. Keep the runtime, model files and generated hashes out of version control.
+
+Mac 1.2.0 works with Chrome extension 1.1.1. Setup receipts follow the extension version so that a Mac-only update preserves an existing connection. Test both the packaged host and its installed copy after changing the model layout.
 
 Opening the app installs or updates the local helper and unpacked extension in `~/Library/Application Support/Dublaj`. To test a new build manually, quit any previous copy, open the new app, reload the extension at `chrome://extensions` and refresh the YouTube tab.
 
@@ -24,6 +28,8 @@ Opening the app installs or updates the local helper and unpacked extension in `
 | [Mac/Dublaj.swift](Mac/Dublaj.swift) | Setup guide, downloads, voice previews, preferences and Chrome registration |
 | [Mac/Shared.swift](Mac/Shared.swift) | Supported languages, voice matching, model availability and shared settings |
 | [Mac/Host.swift](Mac/Host.swift) | Native message handling, speech recognition, translation and chunked mono WAV responses |
+| [Mac/LocalVoice.swift](Mac/LocalVoice.swift) | Model verification, Turkish text normalization, sentence boundaries and local speech |
+| [Mac/EMA.cpp](Mac/EMA.cpp) | ONNX Runtime sessions, frame alignment and 48 kHz decoding |
 | [Mac/Icon.swift](Mac/Icon.swift) | Generation of app and extension icons |
 | [Chrome/worker.js](Chrome/worker.js) | Sender checks, native port, request timeouts and settings notifications |
 | [Chrome/youtube.js](Chrome/youtube.js) | Source language detection and timed captions for the chosen language |
@@ -51,8 +57,8 @@ python3 Tests/host.py build/Dublaj.app/Contents/Helpers/DublajHost "$(mktemp -d)
 python3 Tests/browser.py
 ```
 
-- `host.py` checks origin validation, invalid requests, language discovery, speech synthesis, multi-frame audio, language detection, speech recognition and silence. When the Spanish pack is present, it also checks translation and speech recognition in Spanish before switching back to Turkish.
-- `browser.py` creates a temporary extension copy and a separate Chrome for Testing profile. It serves a synthetic video on the loopback interface, overrides language preferences only for the test and cleans up its temporary host registration. The production extension has no localhost permission.
+- `host.py` checks origin validation, invalid requests, language discovery, both voice engines, multi-frame audio, language detection, speech recognition and silence. It checks Apple fallback in a temporary copy with no model. When the Spanish pack is present, it also checks translation and speech recognition in Spanish before switching back to Turkish.
+- `browser.py` creates a temporary extension copy and a separate Chrome for Testing profile. It serves a synthetic video on the loopback interface, switches between EMA and Apple voices, checks the 48 kHz responses for captions and live speech and cleans up its temporary host registration. The production extension has no localhost permission.
 - `playback.js` checks audio isolation, pause and resume, seeking in both directions, playback speed, volume, mute, ads, language changes on the same video, navigation, speech fallback and restoration after an error. It also measures the dubbed waveform during manual playback beyond a partial caption track and after seeking back. A simulated stalled player tests automatic recovery.
 - `worker.test.cjs` covers native messaging after idle shutdown and interrupted audio transfers. It checks that an interrupted settings change is never replayed.
 

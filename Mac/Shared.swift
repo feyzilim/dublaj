@@ -88,7 +88,9 @@ struct LanguageOption: Identifiable {
 }
 
 enum Dubbing {
-    static let version = "1.1.1"
+    static let version = "1.2.0"
+    // A Mac-only update keeps the existing Chrome installation and setup receipt.
+    static let extensionVersion = "1.1.1"
     static let origin = "chrome-extension://okanldlpaipgoeekhkfllfmdcbiojjhl/"
     static let host = "local.dublaj.mac"
     static let source = Locale.Language(identifier: "en-US")
@@ -98,8 +100,8 @@ enum Dubbing {
     static let chrome = root.appendingPathComponent("Chrome")
     static let settings = root.appendingPathComponent("target.txt")
     static let request = root.appendingPathComponent("setup-language.txt")
-    static let pulse = root.appendingPathComponent("connected-"+version)
-    static let completed = root.appendingPathComponent("setup-complete-"+version)
+    static let pulse = root.appendingPathComponent("connected-"+extensionVersion)
+    static let completed = root.appendingPathComponent("setup-complete-"+extensionVersion)
     static var current:OutputLanguage {
         OutputLanguage.find(try? String(contentsOf:settings,encoding:.utf8)) ?? .turkish
     }
@@ -122,7 +124,7 @@ enum Dubbing {
     static func catalog() async -> [LanguageOption] {
         let voices=AVSpeechSynthesisVoice.speechVoices()
         var result=[LanguageOption]()
-        for t in OutputLanguage.all where voices.contains(where:t.matches) {
+        for t in OutputLanguage.all where t == .turkish || voices.contains(where:t.matches) {
             if let item=await option(t) {result.append(item)}
         }
         return result

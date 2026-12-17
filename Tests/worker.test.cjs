@@ -67,6 +67,12 @@ test('A setup or setting change is never replayed after disconnect',()=>{
   assert.equal(posts.length,1);
   assert.equal(reply.ok,false);
 });
+test('Pages cannot override the Mac voice or pass a model path',()=>{
+  const {posts,send,page}=setup();
+  send({op:'render',target:'tr',lang:'en',text:'Hello',voice:'local.ema-lightning.tr',modelPath:'test'},page,()=>{});
+  assert.equal(posts.length,1);
+  assert.ok(!('voice' in posts[0]) && !('modelPath' in posts[0]));
+});
 test('Setup handshake carries the exact extension version',()=>{
   const {posts,install,start}=setup();
   install(); start();

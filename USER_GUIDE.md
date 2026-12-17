@@ -10,7 +10,7 @@ Dublaj plays a translated voice track over English videos on YouTube in Google C
 
 1. Open **Apple menu → About This Mac**. Check that your Mac has an Apple Silicon chip and runs macOS 26.4 or later.
 2. Install [Google Chrome](https://www.google.com/chrome/) if needed.
-3. Download [Dublaj 1.1.1 for Apple Silicon](https://github.com/feyzilim/dublaj/releases/download/v1.1.1/Dublaj-1.1.1-macOS-arm64.zip). Choose the file ending in **macOS-arm64.zip** on the release page. The source archives are for developers.
+3. If you have the **1.2.0 preview** with the local Turkish AI voice, use its included Mac app. Otherwise, download [Dublaj 1.1.1 for Apple Silicon](https://github.com/feyzilim/dublaj/releases/download/v1.1.1/Dublaj-1.1.1-macOS-arm64.zip) for Apple voices. Choose the file ending in **macOS-arm64.zip** on the release page. The source archives are for developers.
 4. Open the ZIP file. Drag **Dublaj** into **Applications**, then double-click the app. The Chrome extension is included.
 
 The app uses a local signature. Apple has not notarized this build, so macOS may block the first launch. Obtain it from the project’s official [GitHub releases](https://github.com/feyzilim/dublaj/releases). Review [Apple’s instructions for opening downloaded apps](https://support.apple.com/en-us/102445) before deciding whether to open it. Keep your Mac’s security protections enabled.
@@ -49,6 +49,16 @@ See [Chrome’s guide to loading an unpacked extension](https://developer.chrome
 
 The output language applies across YouTube tabs on this Mac. Changing it discards speech prepared in the previous language. Allow a few seconds for the new voice to start. The English and Turkish interface buttons change the menu language independently of the voice.
 
+### Try the Turkish AI voice in Dublaj 1.2.0
+
+1. In the Mac app, select **Turkish** and choose **EMA Lightning · Local AI** under **Voice**.
+2. Click **Listen** to preview it. Choose **Save**, or **Continue** if you are still in setup.
+3. Open an English video in Chrome. The Dublaj popup should show **Mac connected · EMA Lightning**. You can quit the Mac app. All Chrome profiles connected to this Mac helper share the same voice selection.
+
+EMA has one Turkish voice. It uses the same translation and speech recognition as the other voices. The model is included with the Mac app and requires no account, Python installation or separate download. For a different speaking style, select a macOS voice such as **Cem** or **Yelda** and save. Other languages still use their own macOS voices.
+
+If the AI model cannot load, Dublaj tries an available Turkish system voice. Reopen the Mac app to repair missing model files. The original audio may play for several seconds while speech recognition processes the first phrase of a video without usable captions.
+
 ## Playback controls
 
 | To do this | Use this control |
@@ -69,7 +79,7 @@ For captioned videos, the extension prefers a supplied translation in your langu
 
 For videos without usable captions, including long gaps in a partial caption track, Dublaj can recognize English speech from the video. You hear the original while it prepares the first line. Recognition runs a few seconds behind. Seeking clears the old queue and resumes captions where available. At the end of a video, the last words may be cut off. Very short clips, live streams, noisy recordings and overlapping speakers are more difficult.
 
-Dublaj replaces the full soundtrack. Music and effects are muted along with the original speech. The voice is a system voice, so it will sound different from the original speaker. Check important names, numbers and technical terms against the source.
+Dublaj replaces the full soundtrack. Music and effects are muted along with the original speech. The selected narrator has its own voice and does not imitate the speaker. Check important names, numbers and technical terms against the source.
 
 ## Troubleshooting
 
@@ -92,7 +102,9 @@ The extension runs only on `www.youtube.com` and `m.youtube.com`. It communicate
 
 ## Update Dublaj
 
-Quit the old Mac app. Replace it with the new app in the same Applications folder, then open it. Follow the guide and keep or change your existing voice. At `chrome://extensions`, click the circular **Reload** arrow on the existing Dublaj card. Reload your YouTube tabs. You only need **Load unpacked** if the card is missing.
+Quit the old Mac app. Replace it with the new app in the same Applications folder, then open it. Follow the guide and keep or change your existing voice. Mac version 1.2.0 uses Chrome extension 1.1.1 unchanged. If you already have this extension, you can keep it installed. If an older helper is still active, pause the video, turn dubbing off, wait about 45 seconds, then start dubbing again.
+
+For older extension versions, click the circular **Reload** arrow on the existing Dublaj card at `chrome://extensions`. Reload your YouTube tabs. You only need **Load unpacked** if the card is missing.
 
 ## Remove Dublaj
 

@@ -4,7 +4,7 @@
 
 Dublaj pairs a YouTube dubbing extension for Chrome with a Mac app. Listen to English tutorials, lectures and interviews in up to 24 languages, including Turkish and Spanish.
 
-Choose an Apple voice and play the video as usual. The voice pauses when you pause YouTube. Translation and speech run on your Mac, with no subscription or API key.
+Choose a macOS voice or try the local Turkish AI voice in the 1.2.0 preview. The voice pauses when you pause YouTube. Translation and speech run on your Mac, with no subscription or API key.
 
 **Apple Silicon · macOS 26.4 or later · Google Chrome**
 
@@ -25,9 +25,11 @@ When you see **Ready to listen**, click **Open YouTube** or reload an existing Y
 
 To watch an English YouTube video in Turkish, leave **Dub language** set to **Turkish** and press Play. You can switch between Turkish and the original audio at any time by clicking **TR** on the video.
 
-Already using Dublaj? [Update the existing extension](USER_GUIDE.md#update-dublaj) to keep your voice preference.
+Already using Dublaj? [Update the Mac app](USER_GUIDE.md#update-dublaj) to keep your voice preference.
 
 ## Supported languages and voices
+
+In the **1.2.0 Mac preview**, set **Dub language** to **Turkish**, choose **EMA Lightning · Local AI**, click **Listen** and then **Save**. This option is included in the preview app and works with the existing 1.1.1 extension. The public 1.1.1 Mac download above offers Apple voices only.
 
 Choose **Dub language** in the Chrome extension to switch languages during a video. The Mac app lets you pick and preview a different voice for each language. If a language needs a download, Dublaj opens the setup screen.
 
@@ -51,7 +53,7 @@ Yes. Install **English speech recognition** in the Mac app’s **Setup guide**. 
 
 ### Can I turn off automatic dubbing?
 
-Turn off **Dub automatically**. Play a video, click Dublaj in the Chrome toolbar and choose **Start dubbing**. You can leave the Mac app closed. Chrome starts the local voice helper when needed. The Apple voice replaces the entire soundtrack, including music and effects. Use the [playback controls](USER_GUIDE.md#playback-controls) to switch back at any time.
+Turn off **Dub automatically**. Play a video, click Dublaj in the Chrome toolbar and choose **Start dubbing**. You can leave the Mac app closed. Chrome starts the local voice helper when needed. The selected voice replaces the entire soundtrack, including music and effects. Use the [playback controls](USER_GUIDE.md#playback-controls) to switch back at any time.
 
 ## Privacy and limitations
 
@@ -64,3 +66,5 @@ Speech recognition, captions and automatic translations can make mistakes, parti
 The source is public under the [Dublaj Personal Use License 1.0](LICENSE). Individuals may use, study and modify the software for personal, noncommercial purposes and share source code under the same terms. The license prohibits commercial and organizational use, redistribution of compiled copies and offering the software as a service.
 
 The project is **source-available**. The commercial restriction places it outside the [Open Source Definition](https://opensource.org/osd).
+
+The local voice uses [EMA Lightning](https://github.com/canberk7/ema-lightning), its [ONNX export](https://huggingface.co/ozcancelik/ema-lightning-onnx), [normalizer-tr](https://github.com/erdemtuna/normalizer-tr) and [ONNX Runtime](https://github.com/microsoft/onnxruntime). These components retain their own licenses. The Mac app includes their notices in `Contents/Resources/EMA/Licenses`.

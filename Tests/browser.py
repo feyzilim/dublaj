@@ -75,8 +75,10 @@ with tempfile.TemporaryDirectory(prefix='dublaj-') as d:
     # Route test preferences to the fixture profile only. No real app settings change.
     worker.write_text(worker.read_text().replace("'https://www.youtube.com','https://m.youtube.com'",repr(origin))
         .replace('function native(q,send) {', """function native(q,send) {
-  if (!['status','profile'].includes(q.op)) return testNative(q,send);
-  chrome.storage.local.get({testTarget:'tr'}).then(({testTarget})=>testNative({op:'status',target:testTarget},send));
+  chrome.storage.local.get({testTarget:'tr',testVoice:'local.ema-lightning.tr'}).then(({testTarget,testVoice})=>{
+    const msg=['status','profile'].includes(q.op)?{op:'status',target:testTarget}:q;
+    testNative({...msg,voice:msg.target==='tr'?testVoice:''},send);
+  });
 }
 function testNative(q,send) {"""))
     player=ext/'player.js'

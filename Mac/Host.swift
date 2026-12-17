@@ -11,13 +11,6 @@ private struct Failure: Error {
     init(_ message:String) { self.message = message }
 }
 
-private extension Data {
-    mutating func put<T: FixedWidthInteger>(_ value: T) {
-        var n = value.littleEndian
-        Swift.withUnsafeBytes(of:&n) { append(contentsOf:$0) }
-    }
-}
-
 // Each utterance has its own capture object. The synthesizer can deliver a final
 // zero-frame buffer on a different queue, including after a cancellation.
 private final class Recording: @unchecked Sendable {
@@ -44,16 +37,7 @@ private final class Recording: @unchecked Sendable {
                 return
             }
             let samples = pcm[max(0, first - sampleRate/50)..<min(pcm.count,last + sampleRate/14)]
-            let size = UInt32(samples.count * 2)
-            var wav = Data("RIFF".utf8)
-            wav.put(UInt32(36) + size)
-            wav.append(contentsOf:"WAVEfmt ".utf8)
-            wav.put(UInt32(16)); wav.put(UInt16(1)); wav.put(UInt16(1))
-            wav.put(UInt32(sampleRate)); wav.put(UInt32(sampleRate * 2))
-            wav.put(UInt16(2)); wav.put(UInt16(16))
-            wav.append(contentsOf:"data".utf8); wav.put(size)
-            samples.withUnsafeBytes { wav.append(contentsOf:$0) }
-            done.resume(returning:wav)
+            done.resume(returning:.monoWAV(samples,rate:sampleRate))
             return
         }
         guard pcm.count + n <= 4_800_000 else {
@@ -227,7 +211,7 @@ private struct Request: Decodable {
         let engine = Engine()
         while let q = await Task.detached(operation:{next()}).value {
             do {
-                if installedHost && q.version==Dubbing.version && !FileManager.default.fileExists(atPath:Dubbing.pulse.path) {
+                if installedHost && q.version==Dubbing.extensionVersion && !FileManager.default.fileExists(atPath:Dubbing.pulse.path) {
                     try? Data().write(to:Dubbing.pulse,options:.atomic)
                 }
                 let current=Dubbing.current
@@ -240,7 +224,6 @@ private struct Request: Decodable {
                     send(["id":q.id,"ok":true,"target":current.id,"name":current.name,"code":current.code,"selection":current.chosenVoice])
                     continue
                 }
-                let voice=target.voice(q.voice)
                 if q.op == "language", let text = q.text, text.count <= 180 {
                     let detector = NLLanguageRecognizer()
                     detector.processString(text)
@@ -248,10 +231,14 @@ private struct Request: Decodable {
                     send(["id":q.id,"ok":true,"english":score >= 0.80])
                     continue
                 }
+                let selected=q.voice ?? target.chosenVoice
+                let useEMA=LocalVoice.selected(target,selected)
                 if ["status","catalog","choose"].contains(q.op) {
+                    let aiReady = useEMA ? await LocalVoice.shared.prepare() : false
+                    let label = aiReady ? LocalVoice.name : target.voice(selected).map {Dubbing.label($0)} ?? ""
                     let choice=await Dubbing.option(target)
                     if q.op=="choose" {
-                        guard let choice, voice != nil else {throw Failure("Mac bu dili desteklemiyor.")}
+                        guard let choice, !label.isEmpty else {throw Failure("Mac bu dili desteklemiyor.")}
                         if !choice.ready {
                             guard installedHost else {throw Failure("Dil paketi yüklü değil.")}
                             try await showSetup(target)
@@ -262,13 +249,13 @@ private struct Request: Decodable {
                         try Dubbing.save(target)
                     }
                     var reply:[String:Any]=["id":q.id,"ok":true,"target":target.id,"name":target.name,
-                          "code":target.code,"selection":target.chosenVoice,"voice":voice.map {Dubbing.label($0)} ?? "",
+                          "code":target.code,"selection":selected,"voice":label,"fallback":useEMA && !aiReady,
+                          "extensionVersion":Dubbing.extensionVersion,
                           "translate":choice?.ready ?? false,"asr":await Dubbing.hasSpeech(),"version":Dubbing.version]
                     if q.op=="catalog" {reply["languages"]=await Dubbing.catalog().map(\.info)}
                     send(reply)
                     continue
                 }
-                guard let voice else { throw Failure("Mac’te "+target.name+" bir ses seçin.") }
                 var source = ""
                 if q.op == "listen", let raw = q.pcm, let data = Data(base64Encoded:raw) {
                     source = try await recognize(data)
@@ -278,12 +265,23 @@ private struct Request: Decodable {
                 } else { throw Failure("Geçersiz istek.") }
                 guard !source.isEmpty, source.utf8.count <= 1600 else { throw Failure("Geçersiz cümle uzunluğu.") }
                 let text = q.lang == target.id && q.op == "render" ? source : try await engine.translate(source,to:target)
-                let audio = try await engine.speak(text,voice:voice)
+                let audio:Data, label:String
+                // Both captioned speech and live recognition use the same engine.
+                // Never mix two voices within a cue or return an empty success.
+                if useEMA, let local=try? await LocalVoice.shared.speak(text) {
+                    audio=local
+                    label=LocalVoice.name
+                } else {
+                    guard let voice=target.voice(selected) else { throw Failure("Mac’te "+target.name+" bir ses seçin.") }
+                    audio=try await engine.speak(text,voice:voice)
+                    label=Dubbing.label(voice)
+                }
                 // Chrome accepts at most one MiB per native frame.
                 for start in stride(from:0,to:audio.count,by:510_000) {
                     let end = min(audio.count,start+510_000)
                     send(["id":q.id,"ok":true,"text":text,"source":source,
-                          "voice":Dubbing.label(voice),"part":audio.subdata(in:start..<end).base64EncodedString(),
+                          "voice":label,"fallback":useEMA && label != LocalVoice.name,
+                          "part":audio.subdata(in:start..<end).base64EncodedString(),
                           "more":end<audio.count])
                 }
             } catch {

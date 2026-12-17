@@ -6,7 +6,7 @@ import Speech
 
 enum Setup {
     static let chromeHosts = Dubbing.base.appendingPathComponent("Google/Chrome/NativeMessagingHosts")
-    static func install() throws {
+    static func install() throws -> Bool {
         let fm=FileManager.default
         let app=Bundle.main.bundleURL.appendingPathComponent("Contents")
         let files=app.appendingPathComponent("Resources/Chrome")
@@ -31,6 +31,9 @@ enum Setup {
         try fm.createDirectory(at:chromeHosts,withIntermediateDirectories:true)
         let file=chromeHosts.appendingPathComponent(Dubbing.host+".json")
         if (try? Data(contentsOf:file)) != json {try json.write(to:file,options:.atomic)}
+        // A damaged optional model must never prevent Apple voices from working.
+        do {try VoiceAssets(contents:app).install(); return true}
+        catch {return false}
     }
 }
 private let ink=Color(red:0.066,green:0.109,blue:0.112)
@@ -55,12 +58,18 @@ struct MainView: View {
     @State private var error=""
     @State private var config: TranslationSession.Configuration?
     @State private var synth=AVSpeechSynthesizer()
+    @State private var localInstalled=false
+    @State private var localPlayer:AVAudioPlayer?
+    @State private var previewTask:Task<Void,Never>?
     @State private var copied=false
     @State private var revisit=false
     @State private var dirty=false
     @State private var refreshing=false
     @State private var pendingDownload:OutputLanguage?
-    private var ready:Bool {choice?.ready==true && !voices.isEmpty}
+    private var canUseAI:Bool {selected == .turkish && localInstalled}
+    private var usesAI:Bool {LocalVoice.selected(selected,preferred)}
+    private var hasVoice:Bool {usesAI ? canUseAI : !voices.isEmpty}
+    private var ready:Bool {choice?.ready==true && hasVoice}
     private var busy:Bool {config != nil || fetching}
     private let chromeID="com.google.Chrome"
     private func t(_ turkish:String,_ english:String) -> String {en ? english:turkish}
@@ -77,11 +86,13 @@ struct MainView: View {
     private var isChromeInstalled:Bool {NSWorkspace.shared.urlForApplication(withBundleIdentifier:chromeID) != nil}
     private var autoVoice:String {voices.first?.name.components(separatedBy:" (").first ?? "—"}
     private func select(_ target:OutputLanguage,edited:Bool=true) {
-        if synth.isSpeaking {synth.stopSpeaking(at:.immediate)}
+        stopPreview()
         selected=target
         voices=target.voices
         preferred=target.chosenVoice
-        if !voices.contains(where:{$0.identifier==preferred}) {preferred=""}
+        if !(canUseAI && usesAI) && !voices.contains(where:{$0.identifier==preferred}) {
+            preferred=voices.isEmpty && canUseAI ? LocalVoice.id : ""
+        }
         choice=catalog.first{$0.id==target.id}
         dirty=edited
         if installed {error=""}
@@ -125,11 +136,39 @@ struct MainView: View {
         receiveRequest()
     }
     private func register() {
-        do {try Setup.install();installed=true;error=""}
+        do {localInstalled=try Setup.install();installed=true;error=""}
         catch {installed=false;self.error=t("Bağlantı kurulamadı. ","Setup failed. ")+error.localizedDescription}
     }
+    private func stopPreview() {
+        previewTask?.cancel()
+        previewTask=nil
+        localPlayer?.stop()
+        localPlayer=nil
+        synth.stopSpeaking(at:.immediate)
+        speaking=false
+    }
     private func preview() {
-        if synth.isSpeaking {synth.stopSpeaking(at:.immediate);speaking=false;return}
+        if speaking {stopPreview();return}
+        if usesAI {
+            let sample=selected.sample
+            error=""
+            speaking=true
+            previewTask=Task {
+                do {
+                    let wav=try await LocalVoice.shared.speak(sample)
+                    guard !Task.isCancelled else {return}
+                    let player=try AVAudioPlayer(data:wav)
+                    guard player.play() else {throw CocoaError(.fileReadUnknown)}
+                    localPlayer=player
+                } catch {
+                    guard !Task.isCancelled else {return}
+                    self.error=t("EMA önizlemesi açılamadı. Bir macOS sesi seçebilirsiniz.","Could not play EMA. You can choose a macOS voice.")
+                    speaking=false
+                }
+                previewTask=nil
+            }
+            return
+        }
         guard let voice=selected.voice(preferred) else {return}
         synth.speak(Dubbing.utterance(selected.sample,voice:voice))
         speaking=true
@@ -150,6 +189,7 @@ struct MainView: View {
         config = .init(source:Dubbing.source,target:selected.language,preferredStrategy:choice.strategy)
     }
     private func save() {
+        stopPreview()
         guard ready else {page=1;return}
         do {
             try Dubbing.save(selected,voice:preferred)
@@ -257,13 +297,25 @@ struct MainView: View {
                 Text(t("Ses","Voice")).font(.custom("AvenirNext-Medium",size:14))
                 Spacer()
                 Picker(t("Ses","Voice"),selection:Binding(get:{preferred},set:{newValue in
-                    synth.stopSpeaking(at:.immediate); preferred=newValue;dirty=true
+                    stopPreview(); preferred=newValue;dirty=true;error=""
                 })) {
-                    Text(t("Otomatik","Automatic")+" · "+autoVoice).tag("")
+                    if canUseAI {
+                        Text(LocalVoice.name+t(" · Yerel yapay zekâ"," · Local AI")).tag(LocalVoice.id)
+                    }
+                    if !voices.isEmpty {
+                        Text(t("Otomatik","Automatic")+" · "+autoVoice).tag("")
+                    }
                     ForEach(voices,id:\.identifier) { v in
                         Text(Dubbing.label(v,english:en)+"  ("+v.language+")").tag(v.identifier)
                     }
                 }.labelsHidden().controlSize(.large).frame(width:300,alignment:.trailing)
+            }
+            if usesAI {
+                Label(t("Türkçe ses bu Mac’te ücretsiz üretilir.","Turkish speech runs locally on this Mac for free."),systemImage:"waveform")
+                    .font(.custom("AvenirNext-Medium",size:13)).foregroundStyle(mint)
+            } else if selected == .turkish && installed && !localInstalled {
+                Text(t("EMA yüklenemedi. macOS seslerini kullanabilirsiniz.","EMA is unavailable. You can use macOS voices."))
+                    .font(.callout).foregroundStyle(.orange)
             }
             Divider()
             HStack(spacing:16) {
@@ -271,7 +323,7 @@ struct MainView: View {
                     .fixedSize(horizontal:false,vertical:true).frame(maxWidth:.infinity,alignment:.leading)
                 Button(action:preview) {
                     Label(speaking ? t("Durdur","Stop") : t("Dinle","Listen"),systemImage:speaking ? "stop.fill":"play.fill")
-                }.controlSize(.large).disabled(voices.isEmpty)
+                }.controlSize(.large).disabled(!hasVoice)
             }
         }.padding(20).background(panel,in:RoundedRectangle(cornerRadius:19))
     }
@@ -280,7 +332,7 @@ struct MainView: View {
             title(page==4 ? t("Dublaj ayarları","Dubbing settings"):t("Hangi dilde dinlemek istersiniz?","Choose your listening language"),
                   t("İngilizce YouTube videoları seçtiğiniz dilde seslendirilir.","Hear English YouTube videos in the language you choose."))
             languageCard
-            if voices.isEmpty || catalog.isEmpty {
+            if !hasVoice || catalog.isEmpty {
                 Text(t("Sistem Ayarları → Erişilebilirlik → Oku ve Seslendir bölümünden bir ses ekleyin.","Add a voice in System Settings → Accessibility → Read & Speak.")).foregroundStyle(.orange)
             } else if page==4 {
                 HStack(spacing:7) {
@@ -353,7 +405,7 @@ struct MainView: View {
         VStack(spacing:15) {
             Image(systemName:"checkmark.circle.fill").font(.system(size:48)).foregroundStyle(mint)
             Text(t("Dublaj hazır","Ready to listen")).font(.custom("Georgia-Bold",size:28))
-            Text(t("İngilizce","English")+" → "+name(selected)+"   ·   "+(selected.voice(preferred)?.name.components(separatedBy:" (").first ?? ""))
+            Text(t("İngilizce","English")+" → "+name(selected)+"   ·   "+(usesAI ? LocalVoice.name : selected.voice(preferred)?.name.components(separatedBy:" (").first ?? ""))
                 .font(.custom("AvenirNext-DemiBold",size:15)).foregroundStyle(mint)
             Text(t("Açık YouTube sekmelerini yenileyin. Videodaki dil düğmesiyle orijinal sese dönebilirsiniz. Uygulamayı açık tutmanız gerekmez.",
                    "Reload any open YouTube tabs. Use the language button on the video to restore the original audio. You can close the Mac app."))
@@ -374,7 +426,7 @@ struct MainView: View {
             }
             Spacer()
             switch page {
-            case 0: action(t("Devam","Continue"),"arrow.right",enabled:choice != nil && !voices.isEmpty) {synth.stopSpeaking(at:.immediate);page=1}
+            case 0: action(t("Devam","Continue"),"arrow.right",enabled:choice != nil && hasVoice) {stopPreview();page=1}
             case 1:
                 if ready {action(t("Devam","Continue"),"arrow.right",enabled:!busy,run:save)}
                 else {action(t("Dil paketini indir","Download language"),"arrow.down.circle",enabled:!busy && choice != nil,run:downloadTranslation)}
@@ -434,7 +486,7 @@ struct MainView: View {
             var ticks=0
             while !Task.isCancelled {
                 ticks+=1
-                speaking=synth.isSpeaking
+                speaking=synth.isSpeaking || previewTask != nil || localPlayer?.isPlaying==true
                 let verified=FileManager.default.fileExists(atPath:Dubbing.pulse.path)
                 if verified && !connected && page==2 && installed {page=3}
                 connected=verified
@@ -451,7 +503,8 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for:NSApplication.didBecomeActiveNotification)) { _ in
             if initialized && !busy {Task {await update()}}
         }
-        .onDisappear {synth.stopSpeaking(at:.immediate)}
+        .onChange(of:page) { _,_ in stopPreview() }
+        .onDisappear {stopPreview()}
     }
 }
 private final class AppDelegate: NSObject, NSApplicationDelegate {

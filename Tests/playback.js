@@ -14,6 +14,9 @@
   try {
     await until(()=>state()?.mode==='cues','EN recognition / native port / caption reading',12000);
     const a=state(), v=a.v, dub=a.player;
+    const rate=async clip=>new DataView(await (await fetch(clip.url)).arrayBuffer()).getUint32(24,true);
+    check(a.voice==='EMA Lightning' && await rate(a.cache.get(0))===48000,'Expected local EMA output');
+    await report('EMA Lightning · 48 kHz native WAV OK');
     check(a.state!=='on','A paused video was marked as dubbed');
     await report('Ready · '+a.status+' · '+a.cache.get(0).text);
     check(!a.cache.get(0).text.includes('Welcome'),'No translation');
@@ -67,6 +70,18 @@
     await changeTarget('tr');
     check(!spanish.cache.size && spanish.player.paused && state().lang==='en','Return to translated English');
     await report('Turkish → Spanish captions → Turkish on same video OK');
+    const changeVoice=async id=>{
+      const old=state();
+      await chrome.storage.local.set({testVoice:id});
+      window.dispatchEvent(new Event('focus'));
+      await until(()=>state()?.selection===id && state().mode==='cues','Switch voice',11000);
+      check(!old.cache.size && old.player.paused && v.paused,'Voice change left a stale queue');
+    };
+    await changeVoice('');
+    check(state().voice!=='EMA Lightning' && state().cache.get(0),'Apple voice unavailable');
+    await changeVoice('local.ema-lightning.tr');
+    check(state().voice==='EMA Lightning' && await rate(state().cache.get(0))===48000,'EMA switch failed');
+    await report('EMA → macOS → EMA on the same paused video OK');
     testApi.setVideo(false);
     await sleep(140);
     check(dub.paused && a.route.gain.gain.value===1,'Original audio restore');
@@ -119,6 +134,7 @@
     await v.play();
     await until(()=>state()?.recognized && state().state==='on' && !state().player.paused,'Real ASR -> Turkish audio',14000);
     const b=state();
+    check(b.voice==='EMA Lightning' && await rate(b.liveClip)===48000,'Speech recognition did not use EMA');
     check(b.node instanceof AudioWorkletNode,'AudioWorklet was not loaded');
     await report('ASR · '+b.liveClip.text);
     check(b.route.gain.gain.value===0,'ASR original not silenced');
